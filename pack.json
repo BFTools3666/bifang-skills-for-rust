@@ -8,10 +8,21 @@
   },
   "capabilities": [
     {
+      "id": "rust.best-practices",
+      "keywords": ["BeautifulRust", "rust-best-practices", "所有权", "Rust 写法", "Clippy"],
+      "title": "Rust 写法与代码质量",
+      "phase": "prepare",
+      "skill": ".agents/skills/bifang-rust-best-practices/SKILL.md"
+    },
+    {
       "id": "rust.core",
+      "keywords": ["Cargo workspace", "Rust Core", "共享核心", "rust-toolchain"],
       "title": "Cargo 工作区与共享核心",
       "phase": "prepare",
       "skill": ".agents/skills/bifang-rust-core/SKILL.md",
+      "requires": [
+        "rust.best-practices"
+      ],
       "omitFromDownstream": [
         "assets/core-workspace",
         "scripts/workspace.mjs"
@@ -19,6 +30,7 @@
     },
     {
       "id": "rust.dependency-review",
+      "keywords": ["Cargo.lock", "MSRV", "依赖升级", "锁文件"],
       "title": "Cargo 依赖与锁策略",
       "phase": "prepare",
       "skill": ".agents/skills/bifang-rust-dependency-review/SKILL.md",
@@ -28,6 +40,7 @@
     },
     {
       "id": "rust.file-operations",
+      "keywords": ["文件读写", "原子写入", "导入导出", "数据保留"],
       "title": "Rust 文件操作与数据保留",
       "phase": "implement",
       "skill": ".agents/skills/bifang-rust-file-operations/SKILL.md",
@@ -37,6 +50,7 @@
     },
     {
       "id": "rust.external-process",
+      "keywords": ["子进程", "std::process", "超时取消", "外部命令"],
       "title": "Rust 外部进程生命周期",
       "phase": "implement",
       "skill": ".agents/skills/bifang-rust-external-process/SKILL.md",
@@ -45,7 +59,28 @@
       ]
     },
     {
+      "id": "rust.migration",
+      "keywords": ["Rust-anything", "BeautifulRust", "rust-port", "行为等价", "Rust 迁移"],
+      "title": "迁移到 Rust 与行为对照",
+      "phase": "implement",
+      "skill": ".agents/skills/bifang-rust-migration/SKILL.md",
+      "requires": [
+        "rust.best-practices"
+      ]
+    },
+    {
+      "id": "rust.review",
+      "keywords": ["BeautifulRust", "rust-review", "Rust 代码审查", "Rust API"],
+      "title": "Rust 代码审查",
+      "phase": "verify",
+      "skill": ".agents/skills/bifang-rust-review/SKILL.md",
+      "requires": [
+        "rust.best-practices"
+      ]
+    },
+    {
       "id": "rust.core-review",
+      "keywords": ["Core 审查", "依赖方向", "IPC 边界"],
       "title": "Rust Core 与适配器边界审查",
       "phase": "verify",
       "skill": ".agents/skills/bifang-rust-core-review/SKILL.md",

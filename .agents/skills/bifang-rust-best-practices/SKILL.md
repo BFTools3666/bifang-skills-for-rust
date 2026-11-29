@@ -1,0 +1,13 @@
+---
+name: bifang-rust-best-practices
+description: 为编写、重构和修复跨宿主 Rust 代码提供 BeautifulRust 写法指引，覆盖所有权、类型、错误、异步及验证。
+---
+
+# Rust 写法与代码质量
+
+适用于 Core、库、工具和宿主中的 Rust 代码。从实际 Cargo 成员确认公开 API、工具链、lint 和测试入口。需要详细写法或规则出处时查阅 [BeautifulRust 写法指南](https://github.com/morganlinton/BeautifulRust/blob/main/skills/rust-best-practices/SKILL.md)。
+
+- 用所有权和借用表达数据生命周期。公开接口按调用方的实际使用方式决定借用或转移所有权。
+- 用领域类型表达互斥状态和已校验的值。用 `Result` 传递可预期失败，在适配边界补充操作上下文并映射稳定错误。
+- 异步工作明确取消、资源回收与并发归属。涉及 `unsafe` 或 FFI 时，记录调用者必须满足的前提和所有权约定。
+- 沿用项目的 lint 策略和设备级 Cargo 目标目录。执行覆盖本次变更的格式检查、项目约定的 Clippy 检查及非空测试，记录实际命中的用例。
