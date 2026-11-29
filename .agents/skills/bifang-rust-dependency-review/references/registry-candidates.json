@@ -1,0 +1,185 @@
+{
+  "schemaVersion": 1,
+  "checkedOn": "2026-11-29",
+  "scope": "Stable dependency candidates shared by Bifang Rust projects. The catalog itself enables no dependency.",
+  "constraints": {
+    "rustMsrv": "1.100.0"
+  },
+  "verificationBoundary": "Registry metadata and local dependency-admission tests do not establish all target-platform or final-artifact compatibility. Real downstream projects must retain their own verification.",
+  "crates": {
+    "anyhow": {
+      "version": "1.0.105",
+      "latestStable": "1.0.105",
+      "declaredRustVersion": "1.68",
+      "source": "https://crates.io/api/v1/crates/anyhow/1.0.105"
+    },
+    "argon2": {
+      "version": "0.6.0",
+      "latestStable": "0.6.0",
+      "declaredRustVersion": "1.85",
+      "source": "https://crates.io/api/v1/crates/argon2/0.6.0"
+    },
+    "assert_cmd": {
+      "version": "2.2.2",
+      "latestStable": "2.2.2",
+      "declaredRustVersion": "1.85",
+      "source": "https://crates.io/api/v1/crates/assert_cmd/2.2.2"
+    },
+    "async-graphql": {
+      "version": "7.2.1",
+      "latestStable": "7.2.1",
+      "declaredRustVersion": "1.89.0",
+      "source": "https://crates.io/api/v1/crates/async-graphql/7.2.1"
+    },
+    "async-graphql-axum": {
+      "version": "7.2.1",
+      "latestStable": "7.2.1",
+      "declaredRustVersion": null,
+      "source": "https://crates.io/api/v1/crates/async-graphql-axum/7.2.1"
+    },
+    "axum": {
+      "version": "0.8.9",
+      "latestStable": "0.8.9",
+      "declaredRustVersion": "1.80",
+      "source": "https://crates.io/api/v1/crates/axum/0.8.9"
+    },
+    "clap": {
+      "version": "4.6.10",
+      "latestStable": "4.6.10",
+      "declaredRustVersion": "1.85",
+      "source": "https://crates.io/api/v1/crates/clap/4.6.10"
+    },
+    "config": {
+      "version": "0.15.27",
+      "latestStable": "0.15.27",
+      "declaredRustVersion": "1.88.0",
+      "source": "https://crates.io/api/v1/crates/config/0.15.27"
+    },
+    "jiff": {
+      "version": "1.0.3",
+      "latestStable": "1.0.3",
+      "declaredRustVersion": "1.85",
+      "source": "https://crates.io/api/v1/crates/jiff/1.0.3"
+    },
+    "jsonwebtoken": {
+      "version": "12.0.0",
+      "latestStable": "12.0.0",
+      "declaredRustVersion": "1.88.0",
+      "source": "https://crates.io/api/v1/crates/jsonwebtoken/12.0.0"
+    },
+    "mac-usernotifications": {
+      "version": "0.3.1",
+      "latestStable": "0.3.1",
+      "declaredRustVersion": "1.90",
+      "source": "https://crates.io/api/v1/crates/mac-usernotifications/0.3.1"
+    },
+    "mongodb": {
+      "version": "3.10.2",
+      "latestStable": "3.10.2",
+      "declaredRustVersion": "1.88",
+      "source": "https://crates.io/api/v1/crates/mongodb/3.10.2"
+    },
+    "notify": {
+      "version": "9.0.0",
+      "latestStable": "9.0.0",
+      "declaredRustVersion": "1.91",
+      "source": "https://crates.io/api/v1/crates/notify/9.0.0"
+    },
+    "redis": {
+      "version": "1.8.3",
+      "latestStable": "1.8.3",
+      "declaredRustVersion": "1.88",
+      "source": "https://crates.io/api/v1/crates/redis/1.8.3"
+    },
+    "rmcp": {
+      "version": "3.12.0",
+      "latestStable": "3.12.0",
+      "declaredRustVersion": "1.88",
+      "source": "https://crates.io/api/v1/crates/rmcp/3.12.0"
+    },
+    "rust-i18n": {
+      "version": "4.2.4",
+      "latestStable": "4.2.4",
+      "declaredRustVersion": null,
+      "source": "https://crates.io/api/v1/crates/rust-i18n/4.2.4"
+    },
+    "sea-orm": {
+      "version": "2.0.4",
+      "latestStable": "2.0.4",
+      "declaredRustVersion": "1.94.0",
+      "source": "https://crates.io/api/v1/crates/sea-orm/2.0.4"
+    },
+    "serde": {
+      "version": "1.0.229",
+      "latestStable": "1.0.229",
+      "declaredRustVersion": "1.56",
+      "source": "https://crates.io/api/v1/crates/serde/1.0.229"
+    },
+    "serde_json": {
+      "version": "1.0.154",
+      "latestStable": "1.0.154",
+      "declaredRustVersion": "1.71",
+      "source": "https://crates.io/api/v1/crates/serde_json/1.0.154"
+    },
+    "thiserror": {
+      "version": "2.0.21",
+      "latestStable": "2.0.21",
+      "declaredRustVersion": "1.77",
+      "source": "https://crates.io/api/v1/crates/thiserror/2.0.21"
+    },
+    "tokio": {
+      "version": "1.54.1",
+      "latestStable": "1.54.1",
+      "declaredRustVersion": "1.85",
+      "source": "https://crates.io/api/v1/crates/tokio/1.54.1"
+    },
+    "tower": {
+      "version": "0.5.3",
+      "latestStable": "0.5.3",
+      "declaredRustVersion": "1.64.0",
+      "source": "https://crates.io/api/v1/crates/tower/0.5.3"
+    },
+    "tower-http": {
+      "version": "0.7.1",
+      "latestStable": "0.7.1",
+      "declaredRustVersion": "1.65",
+      "source": "https://crates.io/api/v1/crates/tower-http/0.7.1"
+    },
+    "tracing": {
+      "version": "0.1.44",
+      "latestStable": "0.1.44",
+      "declaredRustVersion": "1.65.0",
+      "source": "https://crates.io/api/v1/crates/tracing/0.1.44"
+    },
+    "tracing-appender": {
+      "version": "0.2.5",
+      "latestStable": "0.2.5",
+      "declaredRustVersion": "1.63.0",
+      "source": "https://crates.io/api/v1/crates/tracing-appender/0.2.5"
+    },
+    "tracing-subscriber": {
+      "version": "0.3.23",
+      "latestStable": "0.3.23",
+      "declaredRustVersion": "1.65.0",
+      "source": "https://crates.io/api/v1/crates/tracing-subscriber/0.3.23"
+    },
+    "utoipa": {
+      "version": "6.0.0",
+      "latestStable": "6.0.0",
+      "declaredRustVersion": "1.88",
+      "source": "https://crates.io/api/v1/crates/utoipa/6.0.0"
+    },
+    "utoipa-axum": {
+      "version": "0.3.0",
+      "latestStable": "0.3.0",
+      "declaredRustVersion": "1.88",
+      "source": "https://crates.io/api/v1/crates/utoipa-axum/0.3.0"
+    },
+    "utoipa-scalar": {
+      "version": "0.4.0",
+      "latestStable": "0.4.0",
+      "declaredRustVersion": "1.88",
+      "source": "https://crates.io/api/v1/crates/utoipa-scalar/0.4.0"
+    }
+  }
+}

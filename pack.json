@@ -1,0 +1,58 @@
+{
+  "schemaVersion": 1,
+  "id": "rust",
+  "title": "共用 Rust 标准",
+  "repository": {
+    "url": "https://github.com/BFTools3666/bifang-skills-for-rust",
+    "branch": "main"
+  },
+  "capabilities": [
+    {
+      "id": "rust.core",
+      "title": "Cargo 工作区与共享核心",
+      "phase": "prepare",
+      "skill": ".agents/skills/bifang-rust-core/SKILL.md",
+      "omitFromDownstream": [
+        "assets/core-workspace",
+        "scripts/workspace.mjs"
+      ]
+    },
+    {
+      "id": "rust.dependency-review",
+      "title": "Cargo 依赖与锁策略",
+      "phase": "prepare",
+      "skill": ".agents/skills/bifang-rust-dependency-review/SKILL.md",
+      "requires": [
+        "rust.core"
+      ]
+    },
+    {
+      "id": "rust.file-operations",
+      "title": "Rust 文件操作与数据保留",
+      "phase": "implement",
+      "skill": ".agents/skills/bifang-rust-file-operations/SKILL.md",
+      "requires": [
+        "rust.core"
+      ]
+    },
+    {
+      "id": "rust.external-process",
+      "title": "Rust 外部进程生命周期",
+      "phase": "implement",
+      "skill": ".agents/skills/bifang-rust-external-process/SKILL.md",
+      "requires": [
+        "rust.core"
+      ]
+    },
+    {
+      "id": "rust.core-review",
+      "title": "Rust Core 与适配器边界审查",
+      "phase": "verify",
+      "skill": ".agents/skills/bifang-rust-core-review/SKILL.md",
+      "requires": [
+        "rust.core",
+        "rust.dependency-review"
+      ]
+    }
+  ]
+}

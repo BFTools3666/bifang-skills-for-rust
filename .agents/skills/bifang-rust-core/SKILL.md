@@ -1,0 +1,14 @@
+---
+name: bifang-rust-core
+description: 建立或维护毕方 Rust 项目的 Cargo 工作区和共享 Core，核对业务用例、适配器边界、工具链及定向测试。
+---
+
+# Cargo 工作区与共享核心
+
+- 已有项目先从根 `Cargo.toml` 和真实调用路径确认 Core 成员、版本、工具链和用例，复用现有 API、依赖与锁策略。由根清单持有工作区版本与目标。
+- 新建项目由所选宿主调用共用初始化工具生成 [中性工作区](assets/core-workspace/)，写入已确认的项目 ID 和实际目标。根清单声明 Rust 1.100.0，成员继承 `rust-version`。`interfaces` 由宿主接线登记，中性核心只提供异步 `scaffold_status()`。
+- 业务校验、默认值、状态转换、幂等性和领域错误由 Core 用例负责。宿主解析协议与交互，调用用例并映射结果。具体文件、进程和网络驱动拥有实际资源与生命周期。以 `Result` 表达可预期失败，以具有明确语义的类型表达领域约束。
+- 新增、替换或提高直接依赖下界时，查阅 `rust.dependency-review`。使用设备已配置的共享 Cargo 产物目录；需要定位输出时用 [Cargo 工具](scripts/cargo_device_config.mjs) 读取实际 metadata 和目标目录。
+- 先验证 Core 成功及最高风险失败路径，再验证受影响适配器到用例的映射。可执行 `cargo test -p <crate> --lib <用例> -- --exact`，从输出确认命中了用例。沿用项目格式与 lint 入口。
+
+交回实际用例、稳定输入输出与错误、接入的适配器和测试证据。

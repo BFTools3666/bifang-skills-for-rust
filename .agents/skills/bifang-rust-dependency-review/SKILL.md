@@ -1,0 +1,14 @@
+---
+name: bifang-rust-dependency-review
+description: 核对毕方 Rust 项目新增、替换或提高直接依赖下界时的稳定候选、最小特性、Cargo 锁策略和兼容验证。
+---
+
+# Cargo 依赖与锁策略
+
+先读 [Rust 工作区标准](../bifang-rust-core/SKILL.md)、目标清单和锁策略。[共用候选记录](references/registry-candidates.json) 保存按 Rust 1.100.0 筛选的稳定版本。已知兼容问题及适用范围见 [兼容反馈](references/compatibility-feedback.md)。宿主专用候选、运行时约束和接线要求取自所选端的依赖审查。
+
+1. 确认实际依赖变更、能力与目标平台。优先标准库和项目已声明依赖；确需新增第三方运行时依赖时沿用当前授权规则。已确认接口的固定依赖沿用同一实施上下文。
+2. 查官方 registry 中的稳定候选与实际 API，核对最小 features、项目 `rust-version`、兼容约束、目标平台与产物影响。候选范围的全部可解析版本须落在已知支持区间内；有官方上界时保留完整上下界。候选快照记录当次证据，实际更新重新确认 registry 与项目使用。
+3. 根 workspace 集中声明第三方与内部路径依赖，成员用 `workspace = true` 复用。缺失、初始化和运行失败映射为稳定错误，由宿主调用边界转换。
+4. 复用 [锁策略模块](scripts/project_lock_policy.mjs) 的 `readDependencyLockPolicy` 和 `assertDependencyLocks`。采用项目已声明的 `ignored` 或 `tracked`；未知策略失败。只有跟踪锁策略冻结解析，普通构建使用只读检查。
+5. 用已安装且满足项目下限的 stable 正常解析依赖并执行受影响的非空测试。保留实际项目工具链，避免为验证下界下载历史工具链或切换 nightly。记录验证过的工具链、候选、特性、清单和锁，把未实测的 MSRV 或平台列为未验证。
