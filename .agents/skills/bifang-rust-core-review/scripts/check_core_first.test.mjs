@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { chmodSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { test } from "node:test";
@@ -8,7 +8,7 @@ import { main, validateMetadata } from "./check_core_first.mjs";
 
 const REGISTRY_SOURCE = "registry+https://github.com/rust-lang/crates.io-index";
 
-/** 伪造的 cargo 是 `#!/bin/sh` 脚本，只有 POSIX 主机能直接执行。 */
+/** CLI 直接执行带 Node shebang 的 Cargo 测试替身，需要 POSIX 主机。 */
 const posixOnly = { skip: process.platform === "win32" };
 
 function dependency(name, { kind = null, optional = false, target = null, rename = null, dependencyPath = null, source = REGISTRY_SOURCE } = {}) {
@@ -52,6 +52,19 @@ function runMainJson(...argumentsList) {
 function withTemporaryRoot(callback) {
   const root = mkdtempSync(path.join(tmpdir(), "afh-core-first-"));
   try { callback(root); } finally { rmSync(root, { recursive: true, force: true }); }
+}
+
+function fakeCargo(root, source) {
+  const file = path.join(root, "fake-cargo.cjs");
+  writeFileSync(file, "#!/usr/bin/env node\n" + source + "\n", { mode: 0o755 });
+  return file;
+}
+
+function cargoWithMetadata(root, fixture, argumentsFile) {
+  return fakeCargo(root, [
+    'require("node:fs").writeFileSync(' + JSON.stringify(argumentsFile) + ', process.argv.slice(2).join("\\n") + "\\n");',
+    "process.stdout.write(" + JSON.stringify(JSON.stringify(fixture)) + ");",
+  ].join("\n"));
 }
 
 test("accepts core, adapters, and extra infrastructure", () => {
@@ -205,26 +218,15 @@ test("CLI returns zero for isolated Cargo metadata", posixOnly, () => withTempor
     packageFixture("sample_core", { library: true }),
     packageFixture("sample_cli", { packageDependencies: [workspaceDependency("sample_core")] }),
   );
-  const cargo = path.join(root, "fake-cargo");
   const argumentsFile = path.join(root, "args.txt");
-  writeFileSync(cargo, "#!/bin/sh\nprintf '%s\\n' \"$@\" > \"$AFH_ARGS_FILE\"\nprintf '%s' \"$AFH_FAKE_METADATA\"\n");
-  chmodSync(cargo, 0o755);
-  const previousMetadata = process.env.AFH_FAKE_METADATA;
-  const previousArgs = process.env.AFH_ARGS_FILE;
-  process.env.AFH_FAKE_METADATA = JSON.stringify(fixture);
-  process.env.AFH_ARGS_FILE = argumentsFile;
-  try {
-    const result = runMainJson("--workspace-root", root, "--cargo", cargo, "--timeout-seconds", "7");
-    assert.equal(result.code, 0, result.stderr);
-    assert.deepEqual(result.payload, { errors: [], ok: true, toolError: null });
-    assert.equal(result.stdout, `${JSON.stringify({ errors: [], ok: true, toolError: null })}\n`);
-    const cargoArgs = readFileSync(argumentsFile, "utf8");
-    assert.doesNotMatch(cargoArgs, /--locked/);
-    assert.match(cargoArgs, /metadata/);
-  } finally {
-    if (previousMetadata === undefined) delete process.env.AFH_FAKE_METADATA; else process.env.AFH_FAKE_METADATA = previousMetadata;
-    if (previousArgs === undefined) delete process.env.AFH_ARGS_FILE; else process.env.AFH_ARGS_FILE = previousArgs;
-  }
+  const cargo = cargoWithMetadata(root, fixture, argumentsFile);
+  const result = runMainJson("--workspace-root", root, "--cargo", cargo, "--timeout-seconds", "7");
+  assert.equal(result.code, 0, result.stderr);
+  assert.deepEqual(result.payload, { errors: [], ok: true, toolError: null });
+  assert.equal(result.stdout, `${JSON.stringify({ errors: [], ok: true, toolError: null })}\n`);
+  const cargoArgs = readFileSync(argumentsFile, "utf8");
+  assert.doesNotMatch(cargoArgs, /--locked/);
+  assert.match(cargoArgs, /metadata/);
 }));
 
 test("CLI passes --locked to Cargo only when the workspace opts in", posixOnly, () => withTemporaryRoot((root) => {
@@ -233,29 +235,17 @@ test("CLI passes --locked to Cargo only when the workspace opts in", posixOnly, 
     packageFixture("sample_core", { library: true }),
     packageFixture("sample_cli", { packageDependencies: [workspaceDependency("sample_core")] }),
   );
-  const cargo = path.join(root, "fake-cargo");
   const argumentsFile = path.join(root, "args.txt");
-  writeFileSync(cargo, "#!/bin/sh\nprintf '%s\\n' \"$@\" > \"$AFH_ARGS_FILE\"\nprintf '%s' \"$AFH_FAKE_METADATA\"\n");
-  chmodSync(cargo, 0o755);
-  const prior = { metadata: process.env.AFH_FAKE_METADATA, args: process.env.AFH_ARGS_FILE };
-  process.env.AFH_FAKE_METADATA = JSON.stringify(fixture);
-  process.env.AFH_ARGS_FILE = argumentsFile;
-  try {
-    const result = runMainJson("--workspace-root", root, "--cargo", cargo);
-    assert.equal(result.code, 0, result.stderr);
-    assert.match(readFileSync(argumentsFile, "utf8"), /^--locked$/mu);
-  } finally {
-    if (prior.metadata === undefined) delete process.env.AFH_FAKE_METADATA; else process.env.AFH_FAKE_METADATA = prior.metadata;
-    if (prior.args === undefined) delete process.env.AFH_ARGS_FILE; else process.env.AFH_ARGS_FILE = prior.args;
-  }
+  const cargo = cargoWithMetadata(root, fixture, argumentsFile);
+  const result = runMainJson("--workspace-root", root, "--cargo", cargo);
+  assert.equal(result.code, 0, result.stderr);
+  assert.match(readFileSync(argumentsFile, "utf8"), /^--locked$/mu);
 }));
 
 test("CLI rejects an invalid lock policy before Cargo runs", posixOnly, () => withTemporaryRoot((root) => {
   writeFileSync(path.join(root, "Cargo.toml"), "[workspace.metadata.agent-first-harness]\ndependency-lock-policy = true\n");
   const marker = path.join(root, "cargo-ran");
-  const cargo = path.join(root, "fake-cargo");
-  writeFileSync(cargo, `#!/bin/sh\ntouch "${marker}"\n`);
-  chmodSync(cargo, 0o755);
+  const cargo = fakeCargo(root, 'require("node:fs").writeFileSync(' + JSON.stringify(marker) + ', "");');
   const result = runMainJson("--workspace-root", root, "--cargo", cargo);
   assert.equal(result.code, 2);
   assert.match(result.payload.toolError, /dependency-lock-policy/u);
@@ -299,9 +289,7 @@ test("CLI returns two for JSON and Cargo tool failures", () => withTemporaryRoot
 
 test("CLI reports a Cargo timeout as a tool failure", posixOnly, () => withTemporaryRoot((root) => {
   writeFileSync(path.join(root, "Cargo.toml"), "[workspace]\n");
-  const cargo = path.join(root, "slow-cargo");
-  writeFileSync(cargo, "#!/bin/sh\nsleep 2\n");
-  chmodSync(cargo, 0o755);
+  const cargo = fakeCargo(root, "setTimeout(() => {}, 2000);");
   const result = runMainJson("--workspace-root", root, "--cargo", cargo, "--timeout-seconds", "1");
   assert.equal(result.code, 2);
   assert.deepEqual(result.payload, { errors: [], ok: false, toolError: "cargo metadata 在 1 秒后超时" });
