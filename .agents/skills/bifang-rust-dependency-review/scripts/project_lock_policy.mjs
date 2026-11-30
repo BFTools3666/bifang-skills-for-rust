@@ -238,15 +238,29 @@ function runGit(root, git, args) {
 
 function gitText(buffer) { return new TextDecoder("utf-8", { fatal: true }).decode(buffer); }
 
-function assertGitRoot(root, git) {
+function resolveGitScope(root, git) {
   const result = runGit(root, git, ["rev-parse", "--show-toplevel"]);
-  if (result.status !== 0 || path.resolve(gitText(result.stdout).trim()) !== root) {
-    throw new Error(`项目根必须是独立 Git 顶层：${root}`);
+  if (result.status !== 0) throw new Error(`项目根必须是独立 Git 顶层或 Monorepo Workspace 成员：${root}`);
+  const gitRoot = path.resolve(gitText(result.stdout).trim());
+  if (gitRoot === root) return { gitRoot, prefix: "" };
+  const relative = path.relative(gitRoot, root);
+  if (relative && relative !== ".." && !relative.startsWith(`..${path.sep}`) && !path.isAbsolute(relative)) {
+    const manifest = path.join(gitRoot, "workspace.json");
+    const entry = lstatSync(manifest, { throwIfNoEntry: false });
+    if (entry?.isFile()) {
+      try {
+        const workspace = JSON.parse(readFileSync(manifest, "utf8"));
+        if (workspace?.schemaVersion === 1 && workspace.repository === "monorepo") {
+          return { gitRoot, prefix: relative.split(path.sep).join("/") };
+        }
+      } catch { /* fall through */ }
+    }
   }
+  throw new Error(`项目根必须是独立 Git 顶层或 Monorepo Workspace 成员：${root}`);
 }
 
-function assertTrackedNotIgnored(root, relative, git) {
-  const tracked = runGit(root, git, ["ls-files", "--stage", "--cached", "--full-name", "-z", "--", `:(literal)${relative}`]);
+function assertTrackedNotIgnored(gitRoot, relative, git) {
+  const tracked = runGit(gitRoot, git, ["ls-files", "--stage", "--cached", "--full-name", "-z", "--", `:(literal)${relative}`]);
   if (tracked.status !== 0) throw new Error(`无法核对锁文件 Git 索引：${relative}`);
   const records = gitText(tracked.stdout).split("\0");
   if (records.pop() !== "") throw new Error(`锁文件 Git 索引输出无效：${relative}`);
@@ -258,7 +272,7 @@ function assertTrackedNotIgnored(root, relative, git) {
   if (!entry || records[0].slice(separator + 1) !== relative || !["100644", "100755"].includes(entry[1]) || entry[3] !== "0") {
     throw new Error(`tracked 锁文件 Git 索引必须是唯一的 stage-0 普通文件：${relative}`);
   }
-  const ignored = runGit(root, git, ["check-ignore", "-q", "--no-index", "--", relative]);
+  const ignored = runGit(gitRoot, git, ["check-ignore", "-q", "--no-index", "--", relative]);
   if (ignored.status === 0) throw new Error(`tracked 锁文件不得被 Git 忽略：${relative}`);
   if (ignored.status !== 1) throw new Error(`无法核对锁文件 Git 忽略状态：${relative}`);
 }
@@ -294,7 +308,7 @@ export function assertDependencyLocks(projectRootValue, { rustTestManifests = ["
   if (!Array.isArray(rustTestManifests) || rustTestManifests.length === 0) {
     throw new Error("rustTestManifests 必须列出至少一个实际 Cargo workspace 清单");
   }
-  assertGitRoot(root, git);
+  const { gitRoot, prefix } = resolveGitScope(root, git);
   const locks = new Set();
   for (const manifestValue of rustTestManifests) {
     const manifest = safeRelative(manifestValue, "Rust workspace 清单");
@@ -309,7 +323,7 @@ export function assertDependencyLocks(projectRootValue, { rustTestManifests = ["
   }
   for (const relative of [...locks].sort()) {
     checkedPath(root, relative, "tracked 锁文件");
-    assertTrackedNotIgnored(root, relative, git);
+    assertTrackedNotIgnored(gitRoot, prefix ? path.posix.join(prefix, relative) : relative, git);
   }
   return { policy, locks: [...locks].sort() };
 }

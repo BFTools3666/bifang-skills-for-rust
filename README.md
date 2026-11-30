@@ -13,15 +13,16 @@
 | `rust.review` | [Rust 代码审查](https://github.com/BFTools3666/bifang-skills-for-rust/blob/main/.agents/skills/bifang-rust-review/SKILL.md)，按专项选择 |
 | `rust.migration` | [迁移到 Rust 与行为对照](https://github.com/BFTools3666/bifang-skills-for-rust/blob/main/.agents/skills/bifang-rust-migration/SKILL.md)，按专项选择 |
 
-中性 Core 模板和工具提取自 Tauri 与 NSH 能力包。随附原有中英文许可。
+中性 Core 模板和工具提取自 Tauri 与 NSH 能力包。
 
 ## 在 Harness 中使用
 
 在 [bifang-harness](https://github.com/BFTools3666/bifang-harness) 检出目录执行。
 
 ```sh
-node scripts/harness.mjs packs sync
-node scripts/harness.mjs discover --pack rust
-node scripts/harness.mjs load --select rust.core
-node scripts/harness.mjs load --role developer --select rust.migration
+node scripts/harness.mjs packs sync --pack rust
+# 使用返回的 cache 路径作为 --cache-dir（查看全量地图时运行 packs sync）
+node scripts/harness.mjs discover --pack rust --cache-dir "$pack_cache"
+node scripts/harness.mjs load --select rust.core --cache-dir "$pack_cache"
+node scripts/harness.mjs load --role developer --select rust.migration --cache-dir "$pack_cache"
 ```
