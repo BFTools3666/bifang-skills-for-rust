@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "checkedOn": "2026-11-29",
+  "checkedOn": "2026-11-30",
   "scope": "Stable dependency candidates shared by Bifang Rust projects. The catalog itself enables no dependency.",
   "constraints": {
     "rustMsrv": "1.100.0"
