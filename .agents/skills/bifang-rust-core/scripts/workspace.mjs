@@ -55,3 +55,54 @@ export function version({ root }) {
   }
   return core.version;
 }
+
+const packageTable = /^\[package\][ \t]*(?:#[^\r\n]*)?\r?\n[\s\S]*?(?=^\[|(?![\s\S]))/mu;
+const workspaceVersionTable = /^\[workspace\.package\][ \t]*(?:#[^\r\n]*)?\r?\n[\s\S]*?(?=^\[|(?![\s\S]))/mu;
+const inheritsVersion = /^[ \t]*version(?:\s*\.\s*workspace\s*=\s*true|\s*=\s*\{\s*workspace\s*=\s*true\s*\})[ \t]*(?:#[^\r\n]*)?\r?$/mu;
+const versionField = /^([ \t]*version[ \t]*=[ \t]*)(["'])([^"'\r\n]+)\2/mu;
+
+function replaceVersion(table, previous, next) {
+  if (versionField.exec(table)?.[3] !== previous) throw new Error('无法定位 Cargo 版本 ' + previous);
+  return table.replace(versionField, (_, prefix, quote) => prefix + quote + next + quote);
+}
+
+// Cargo.lock can contain a registry crate with the same name and version as a local package.
+export function updateWorkspaceLock(source, names, previous, next) {
+  return source.split(/(?=^\[\[package\]\])/mu).map(block => {
+    const name = /^name = "([^"]+)"\r?$/mu.exec(block)?.[1];
+    if (names.has(name) && !/^source = /mu.test(block)) block = replaceVersion(block, previous, next);
+    return block.replace(/^([ \t]+)"([^"\s]+) ([\d.]+)"(,?[ \t]*\r?)$/gmu,
+      (line, prefix, dependency, version, suffix) => names.has(dependency) && version === previous
+        ? prefix + '"' + dependency + ' ' + next + '"' + suffix : line);
+  }).join('');
+}
+
+export function renderVersion({ root, currentVersion, expectedVersion, editText, editJsonVersion }) {
+  const { facts, core, members } = workspace(root);
+  const product = new Set([core.name, ...facts.interfaces.map(name => facts['project-id'] + '_' + name)]);
+  const names = new Set();
+  let inherits = false;
+  const tables = new Map();
+  for (const pkg of members) {
+    const table = packageTable.exec(fs.readFileSync(pkg.manifest_path, 'utf8'))?.[0];
+    const inherited = table && inheritsVersion.test(table);
+    if (inherited || product.has(pkg.name)) names.add(pkg.name);
+    if (!product.has(pkg.name)) continue;
+    if (inherited) inherits = true;
+    else if (table) tables.set(path.relative(root, pkg.manifest_path), [packageTable]);
+    else throw new Error('无法定位产品 crate 的版本字段：' + pkg.manifest_path);
+  }
+  if (inherits) tables.set('Cargo.toml', [...(tables.get('Cargo.toml') ?? []), workspaceVersionTable]);
+  else for (const name of names) if (!product.has(name)) names.delete(name);
+  for (const [file, sections] of tables) editText(file, source => {
+    for (const section of sections) {
+      if (!section.test(source)) throw new Error('无法定位 Cargo 版本表：' + file);
+      source = source.replace(section, table => replaceVersion(table, currentVersion, expectedVersion));
+    }
+    return source;
+  });
+  for (const relative of facts['version-mirrors'] ?? []) editJsonVersion(relative);
+  const tracked = spawnSync('git', ['ls-files', '--', 'Cargo.lock'], { cwd: root, encoding: 'utf8' });
+  if (tracked.status !== 0) throw new Error('无法读取 Cargo.lock 跟踪状态');
+  if (tracked.stdout.trim()) editText('Cargo.lock', source => updateWorkspaceLock(source, names, currentVersion, expectedVersion));
+}
