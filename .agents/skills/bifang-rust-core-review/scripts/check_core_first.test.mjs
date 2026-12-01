@@ -230,7 +230,7 @@ test("CLI returns zero for isolated Cargo metadata", posixOnly, () => withTempor
 }));
 
 test("CLI passes --locked to Cargo only when the workspace opts in", posixOnly, () => withTemporaryRoot((root) => {
-  writeFileSync(path.join(root, "Cargo.toml"), "[workspace]\n[workspace.metadata.agent-first-harness]\ndependency-lock-policy = \"tracked\"\n");
+  writeFileSync(path.join(root, "Cargo.toml"), "[workspace]\n[workspace.metadata.bifang-harness]\ndependency-lock-policy = \"tracked\"\n");
   const fixture = metadata(
     packageFixture("sample_core", { library: true }),
     packageFixture("sample_cli", { packageDependencies: [workspaceDependency("sample_core")] }),
@@ -243,7 +243,7 @@ test("CLI passes --locked to Cargo only when the workspace opts in", posixOnly, 
 }));
 
 test("CLI rejects an invalid lock policy before Cargo runs", posixOnly, () => withTemporaryRoot((root) => {
-  writeFileSync(path.join(root, "Cargo.toml"), "[workspace.metadata.agent-first-harness]\ndependency-lock-policy = true\n");
+  writeFileSync(path.join(root, "Cargo.toml"), "[workspace.metadata.bifang-harness]\ndependency-lock-policy = true\n");
   const marker = path.join(root, "cargo-ran");
   const cargo = fakeCargo(root, 'require("node:fs").writeFileSync(' + JSON.stringify(marker) + ', "");');
   const result = runMainJson("--workspace-root", root, "--cargo", cargo);

@@ -28,7 +28,7 @@ export function workspace(root) {
   if (result.status !== 0) throw new Error('Cargo 工作区检查失败：' + (result.error?.message ?? result.stderr));
   const data = JSON.parse(result.stdout);
   if (path.resolve(data.workspace_root) !== root) throw new Error('Cargo 根与项目根不一致');
-  const facts = data.metadata?.['agent-first-harness'];
+  const facts = data.metadata?.['bifang-harness'];
   const members = data.packages.filter(pkg => data.workspace_members.includes(pkg.id));
   const core = members.find(pkg => pkg.name === facts?.['project-id'] + '_core');
   if (!core || !Array.isArray(facts.interfaces) || !Array.isArray(facts['target-platforms'])) {

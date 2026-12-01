@@ -24,7 +24,7 @@ test('project_lock_policy supports both standalone Git root and Monorepo Workspa
     'members = ["demo_core"]',
     'resolver = "2"',
     '',
-    '[workspace.metadata.agent-first-harness]',
+    '[workspace.metadata.bifang-harness]',
     'dependency-lock-policy = "tracked"',
     '',
   ].join('\n'));

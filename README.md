@@ -13,7 +13,6 @@
 | `rust.review` | [Rust 代码审查](https://github.com/BFTools3666/bifang-skills-for-rust/blob/main/.agents/skills/bifang-rust-review/SKILL.md)，按专项选择 |
 | `rust.migration` | [迁移到 Rust 与行为对照](https://github.com/BFTools3666/bifang-skills-for-rust/blob/main/.agents/skills/bifang-rust-migration/SKILL.md)，按专项选择 |
 
-中性 Core 模板和工具提取自 Tauri 与 NSH 能力包。
 
 ## 在 Harness 中使用
 

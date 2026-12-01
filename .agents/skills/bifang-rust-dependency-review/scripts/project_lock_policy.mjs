@@ -5,7 +5,7 @@ import { lstatSync, readFileSync, realpathSync } from "node:fs";
 import path from "node:path";
 
 const POLICY_KEY = "dependency-lock-policy";
-const POLICY_TABLE = ["workspace", "metadata", "agent-first-harness"];
+const POLICY_TABLE = ["workspace", "metadata", "bifang-harness"];
 const POLICY_PATH = [...POLICY_TABLE, POLICY_KEY];
 
 function fileStat(target, label) {

@@ -25,6 +25,7 @@
       ],
       "omitFromDownstream": [
         "assets/core-workspace",
+        "scripts/framework-core.mjs",
         "scripts/workspace.mjs"
       ]
     },
