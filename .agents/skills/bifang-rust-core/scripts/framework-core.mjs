@@ -42,10 +42,13 @@ export function planFrameworkCore({ root, projectId: id, ...host }) {
   const manifest = original.replaceAll('"' + shellName + '"', '"' + name + '"')
     .replace(/^(version|edition|rust-version|tokio)\.workspace\s*=\s*true$/gmu,
       (_, key) => key + ' = ' + (key === 'tokio' ? tokio : fixed.get(key)));
-  const facade = original.replace(/\[dev-dependencies\][\s\S]*$/u, '[dependencies]\n') +
-    name + ' = { path = "../../' + to + '" }\n';
+  // 共享库登记在工作区依赖表，门面只以 `.workspace = true` 引用，不在成员内写路径。
+  const facade = original.replace(/\[dev-dependencies\][\s\S]*$/u, '[dependencies]\n') + name + '.workspace = true\n';
+  const registry = /^\[workspace\.dependencies\][ \t]*\r?$/mu;
+  if (!registry.test(app) || new RegExp('^' + name + '\\s*=', 'mu').test(app)) return null;
+  const workspaceManifest = app.replace(registry, line => line + '\n' + name + ' = { path = "../' + to + '" }');
   const facadeSource = '//! 产品宿主使用的核心 API 入口。业务实现由 Workspace 中的库提供。\n\npub use ' + name + '::*;\n';
-  return { shellName, to, name, manifest, facade, facadeSource, original, from: shellName,
+  return { shellName, to, name, manifest, facade, facadeSource, original, from: shellName, app, workspaceManifest,
     sourceSha256: librarySnapshot(directory).sourceSha256, manifestSha256: sha256(Buffer.from(manifest)) };
 }
 
@@ -72,5 +75,11 @@ export function applyFrameworkCore({ root, workspace, core, undo, staging, ...ho
     const entry = path.join(source, file);
     fs.writeFileSync(entry, content, { flag: 'wx' });
     undo.push(() => fs.unlinkSync(entry));
+  }
+  if (core.workspaceManifest !== undefined) {
+    const manifestFile = ordinaryPath(root, 'Cargo.toml');
+    if (fs.readFileSync(manifestFile, 'utf8') !== core.app) throw new Error('项目 Cargo.toml 在预览后发生变化');
+    undo.push(() => fs.writeFileSync(manifestFile, core.app));
+    fs.writeFileSync(manifestFile, core.workspaceManifest);
   }
 }

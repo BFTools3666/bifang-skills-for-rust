@@ -48,12 +48,18 @@ test('the generated Core moves to framework with pinned workspace values and a f
   assert.doesNotMatch(core.manifest, /\.workspace = true/u);
   assert.equal(core.manifestSha256, sha256(Buffer.from(core.manifest)));
   const undo = [];
+  const appBefore = fs.readFileSync(path.join(root, 'Cargo.toml'), 'utf8');
   applyFrameworkCore({ root, workspace, core, undo, ...host });
   assert.equal(fs.readFileSync(path.join(workspace, 'framework/demo_domain/Cargo.toml'), 'utf8'), core.manifest);
-  assert.match(fs.readFileSync(path.join(root, 'demo_core/Cargo.toml'), 'utf8'), /^demo_domain = \{ path = "\.\.\/\.\.\/framework\/demo_domain" \}$/mu);
+  const facade = fs.readFileSync(path.join(root, 'demo_core/Cargo.toml'), 'utf8');
+  assert.match(facade, /^demo_domain\.workspace = true$/mu);
+  assert.doesNotMatch(facade, /^demo_domain\s*=/mu);
+  assert.match(fs.readFileSync(path.join(root, 'Cargo.toml'), 'utf8'),
+    /^\[workspace\.dependencies\]\ndemo_domain = \{ path = "\.\.\/framework\/demo_domain" \}$/mu);
   assert.match(fs.readFileSync(path.join(root, 'demo_core/src/lib.rs'), 'utf8'), /pub use demo_domain::\*;/u);
   for (const step of undo.reverse()) step();
   assert.equal(fs.readFileSync(path.join(root, 'demo_core/Cargo.toml'), 'utf8'), core.original);
+  assert.equal(fs.readFileSync(path.join(root, 'Cargo.toml'), 'utf8'), appBefore);
   assert.ok(!fs.existsSync(path.join(workspace, 'framework/demo_domain')));
 });
 

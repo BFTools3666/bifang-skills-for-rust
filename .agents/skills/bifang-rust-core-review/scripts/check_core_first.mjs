@@ -7,7 +7,7 @@ import path from "node:path";
 import { spawnSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
 
-import { readDependencyLockPolicy } from "../../bifang-rust-dependency-review/scripts/project_lock_policy.mjs";
+import { readDependencyLockPolicy, sharedCargoRoot } from "../../bifang-rust-dependency-review/scripts/project_lock_policy.mjs";
 
 const ADAPTER_SUFFIXES = ["_cli", "_mcp", "_gui", "_nsh"];
 const INTERFACE_CRATE_NAMES = new Set([
@@ -63,6 +63,10 @@ function dependencies(packageValue) {
 
 function isInterfaceCrate(packageName) {
   return INTERFACE_CRATE_NAMES.has(packageName) || INTERFACE_CRATE_PREFIXES.some((prefix) => packageName.startsWith(prefix));
+}
+
+function isAdapter(pkg) {
+  return ADAPTER_SUFFIXES.some(suffix => pkg.name.endsWith(suffix));
 }
 
 function dependencyScope(dependency) {
@@ -122,7 +126,7 @@ function reachablePaths(start, graph) {
   return paths;
 }
 
-export function validateMetadata(metadata) {
+export function validateMetadata(metadata, projectRoot) {
   if (metadata === null || Array.isArray(metadata) || typeof metadata !== "object") {
     return ["cargo metadata 根必须是 JSON 对象"];
   }
@@ -134,7 +138,30 @@ export function validateMetadata(metadata) {
   }
   const packageNames = names.map(String);
   if (packageNames.length !== new Set(packageNames).size) errors.push("workspace package name 必须唯一");
-  if (packageNames.some((name) => name.endsWith("_tui"))) errors.push("TUI adapter 已退役，workspace 不得包含 _tui package");
+  const packagesByName = new Map(packages.map(pkg => [pkg.name, pkg]));
+  const graph = localDependencyGraph(packagesByName);
+  const adapterNames = new Set(packages.filter(isAdapter).map(pkg => pkg.name));
+  const check = scope => validateProject(scope, packagesByName, graph, adapterNames);
+  const projects = metadata.metadata?.["bifang-harness"]?.projects;
+  if (!projects || !Object.keys(projects).length) return sortedUnique([...errors, ...check(packages)]);
+  if (typeof metadata.workspace_root !== "string" || !path.isAbsolute(metadata.workspace_root)) {
+    return sortedUnique([...errors, "Cargo 统一工作区缺少 workspace_root"]);
+  }
+  const owner = path.resolve(metadata.workspace_root);
+  const selected = projectRoot && path.resolve(projectRoot) !== owner ? path.relative(owner, projectRoot) : null;
+  const directories = Object.keys(projects);
+  if (selected && !directories.includes(selected)) return sortedUnique([...errors, "Cargo 工作区未登记项目：" + selected]);
+  for (const directory of selected ? [selected] : directories) {
+    const prefix = path.join(owner, directory) + path.sep;
+    const scope = packages.filter(pkg => pkg.manifest_path && path.resolve(pkg.manifest_path).startsWith(prefix));
+    errors.push(...check(scope).map(error => directory + "：" + error));
+  }
+  return sortedUnique(errors);
+}
+
+function validateProject(packages, packagesByName, graph, adapterNames) {
+  const errors = [];
+  if (packages.some(pkg => pkg.name.endsWith("_tui"))) errors.push("TUI adapter 已退役，workspace 不得包含 _tui package");
   const corePackages = packages.filter((packageValue) => String(packageValue.name ?? "").endsWith("_core"));
   if (corePackages.length !== 1) {
     errors.push(`workspace 必须且只能包含一个以 _core 结尾的共享核心 package，实际为 ${corePackages.length}`);
@@ -147,19 +174,16 @@ export function validateMetadata(metadata) {
   if (!hasLibraryTarget(corePackage)) errors.push(`共享核心 ${coreName} 必须公开 lib target`);
   if (packageDirectory(corePackage) === null) errors.push(`共享核心 ${coreName} 缺少可解析的 manifest_path`);
 
-  const adapterPackages = packages.filter((packageValue) => ADAPTER_SUFFIXES.some((suffix) => String(packageValue.name ?? "").endsWith(suffix)));
+  const adapterPackages = packages.filter(isAdapter);
   if (adapterPackages.length === 0) {
     errors.push("workspace 至少需要一个 _cli/_mcp/_gui/_nsh adapter package");
     return sortedUnique(errors);
   }
-  const adapterNames = new Set(adapterPackages.map((packageValue) => String(packageValue.name)));
   const expectedAdapterNames = new Set(ADAPTER_SUFFIXES.map((suffix) => `${projectId}${suffix}`));
-  for (const adapterName of [...adapterNames].sort()) {
+  for (const adapterName of adapterPackages.map(pkg => pkg.name)) {
     if (!expectedAdapterNames.has(adapterName)) errors.push(`adapter package ${adapterName} 与共享核心项目标识 ${projectId} 不一致`);
   }
 
-  const packagesByName = new Map(packages.map((packageValue) => [String(packageValue.name), packageValue]));
-  const graph = localDependencyGraph(packagesByName);
   for (const [packageName, reachablePath] of [...reachablePaths(coreName, graph)].sort(([left], [right]) => left.localeCompare(right))) {
     const pathText = reachablePath.join(" -> ");
     if (packageName !== coreName && adapterNames.has(packageName)) {
@@ -197,7 +221,7 @@ export function validateMetadata(metadata) {
 export function loadCargoMetadata(workspaceRoot, { cargo = "cargo", timeoutSeconds = 60 } = {}) {
   let root;
   try { root = realpathSync(workspaceRoot); } catch (error) { throw new Error(`无法解析 workspace 根: ${error.message}`); }
-  const manifest = path.join(root, "Cargo.toml");
+  const manifest = path.join(sharedCargoRoot(root) ?? root, "Cargo.toml");
   try { if (!statSync(manifest).isFile()) throw new Error(); }
   catch { throw new Error(`workspace 根缺少 Cargo.toml: ${root}`); }
   const lockPolicy = readDependencyLockPolicy(root);
@@ -264,7 +288,9 @@ export function main(argv = process.argv.slice(2)) {
       if (metadata === null || Array.isArray(metadata) || typeof metadata !== "object") throw new Error("metadata 文件根必须是 JSON 对象");
     } else metadata = loadCargoMetadata(args.workspaceRoot, { cargo: args.cargo, timeoutSeconds: args.timeoutSeconds });
   } catch (error) { emitToolError(error.message, args.json); return 2; }
-  const errors = validateMetadata(metadata);
+  const selectedRoot = args.metadataFile === null ? realpathSync(args.workspaceRoot)
+    : argv.includes("--workspace-root") ? path.resolve(args.workspaceRoot) : undefined;
+  const errors = validateMetadata(metadata, selectedRoot);
   if (args.json) process.stdout.write(`${JSON.stringify(sortObject({ ok: errors.length === 0, toolError: null, errors }))}\n`);
   else if (errors.length > 0) errors.forEach((error) => process.stderr.write(`ERROR: ${error}\n`));
   else process.stdout.write("core-first dependency check passed\n");

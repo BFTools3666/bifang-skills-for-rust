@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { test } from "node:test";
@@ -240,6 +240,33 @@ test("CLI passes --locked to Cargo only when the workspace opts in", posixOnly, 
   const result = runMainJson("--workspace-root", root, "--cargo", cargo);
   assert.equal(result.code, 0, result.stderr);
   assert.match(readFileSync(argumentsFile, "utf8"), /^--locked$/mu);
+}));
+
+test("CLI scopes a unified workspace member and follows dependencies into shared crates", posixOnly, () => withTemporaryRoot((temp) => {
+  const root = realpathSync(temp);
+  const member = path.join(root, "sample");
+  mkdirSync(member);
+  writeFileSync(path.join(root, "workspace.json"), "{}");
+  writeFileSync(path.join(root, "Cargo.toml"), "[workspace]\n");
+  const pkg = (directory, name) => ({
+    ...packageFixture(name, { library: true }), manifest_path: path.join(root, directory, name, "Cargo.toml"),
+  });
+  const core = pkg("sample", "sample_core");
+  const cli = pkg("sample", "sample_cli");
+  const shared = pkg("framework", "toolkit");
+  const other = pkg("other", "other_core");
+  const edge = target => dependency(target.name, { source: null, dependencyPath: path.dirname(target.manifest_path) });
+  cli.dependencies.push(edge(core));
+  core.dependencies.push(edge(shared));
+  const fixture = { ...metadata(core, cli, shared, other), workspace_root: root,
+    metadata: { "bifang-harness": { projects: { sample: {}, other: {} } } } };
+  const argsFile = path.join(root, "args.txt");
+  const run = selected => runMainJson("--workspace-root", selected, "--cargo", cargoWithMetadata(root, fixture, argsFile));
+  assert.deepEqual(run(member).payload, { errors: [], ok: true, toolError: null });
+  assert.ok(readFileSync(argsFile, "utf8").split("\n").includes(path.join(root, "Cargo.toml")));
+  assert.ok(run(root).payload.errors.some(error => error.includes("other") && error.includes("adapter")));
+  shared.dependencies.push(dependency("tauri"));
+  assert.ok(run(member).payload.errors.some(error => error.includes("sample_core -> toolkit") && error.includes("tauri")));
 }));
 
 test("CLI rejects an invalid lock policy before Cargo runs", posixOnly, () => withTemporaryRoot((root) => {

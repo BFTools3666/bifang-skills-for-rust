@@ -25,6 +25,18 @@ function projectRoot(projectRootValue) {
   return realpathSync(supplied);
 }
 
+/**
+ * Monorepo Workspace 成员没有自己的 Cargo 清单，锁策略与 Cargo.lock 属于 Workspace 根工作区。
+ * 返回该根目录；项目自己是 Cargo 工作区时返回 null。
+ */
+export function sharedCargoRoot(root) {
+  if (lstatSync(path.join(root, "Cargo.toml"), { throwIfNoEntry: false })) return null;
+  const parent = path.dirname(root);
+  const manifest = lstatSync(path.join(parent, "Cargo.toml"), { throwIfNoEntry: false });
+  const inventory = lstatSync(path.join(parent, "workspace.json"), { throwIfNoEntry: false });
+  return manifest?.isFile() && inventory?.isFile() ? parent : null;
+}
+
 /** 去掉 TOML 注释，并跳过多行字符串中的伪节名。只解析本 helper 自有的标量元数据。 */
 function tomlLines(source) {
   const result = [];
@@ -159,7 +171,8 @@ function isPolicyPrefix(pathParts) {
 
 /** 缺省是 ignored；非法类型、未知值和重复定义一律失败关闭。 */
 export function readDependencyLockPolicy(projectRootValue) {
-  const root = projectRoot(projectRootValue);
+  const project = projectRoot(projectRootValue);
+  const root = sharedCargoRoot(project) ?? project;
   const manifest = path.join(root, "Cargo.toml");
   fileStat(manifest, "根 Cargo 清单");
   const source = new TextDecoder("utf-8", { fatal: true }).decode(readFileSync(manifest));
@@ -302,22 +315,26 @@ function cargoWorkspaceLock(root, manifest) {
  * rustTestManifests 可列 workspace 成员清单；无 GUI 时 guiRoot 留为 null。
  */
 export function assertDependencyLocks(projectRootValue, { rustTestManifests = ["Cargo.toml"], guiRoot = null, git = "git" } = {}) {
-  const root = projectRoot(projectRootValue);
-  const policy = readDependencyLockPolicy(root);
+  const project = projectRoot(projectRootValue);
+  const policy = readDependencyLockPolicy(project);
   if (policy === "ignored") return { policy, locks: [] };
+  const shared = sharedCargoRoot(project);
+  const root = shared ?? project;
+  const directory = shared ? path.basename(project) : "";
   if (!Array.isArray(rustTestManifests) || rustTestManifests.length === 0) {
     throw new Error("rustTestManifests 必须列出至少一个实际 Cargo workspace 清单");
   }
   const { gitRoot, prefix } = resolveGitScope(root, git);
   const locks = new Set();
   for (const manifestValue of rustTestManifests) {
-    const manifest = safeRelative(manifestValue, "Rust workspace 清单");
-    if (path.posix.basename(manifest) !== "Cargo.toml") throw new Error(`Rust workspace 清单必须命名为 Cargo.toml：${manifest}`);
+    const relative = safeRelative(manifestValue, "Rust workspace 清单");
+    if (path.posix.basename(relative) !== "Cargo.toml") throw new Error(`Rust workspace 清单必须命名为 Cargo.toml：${relative}`);
+    const manifest = relative === "Cargo.toml" ? relative : path.posix.join(directory, relative);
     checkedPath(root, manifest, "Rust workspace 清单");
     locks.add(cargoWorkspaceLock(root, manifest));
   }
   if (guiRoot !== null) {
-    const relativeGui = safeRelative(guiRoot, "GUI 根", { allowRoot: true });
+    const relativeGui = path.posix.join(directory, safeRelative(guiRoot, "GUI 根", { allowRoot: true }));
     checkedPath(root, relativeGui, "GUI 根", { directory: true });
     locks.add(path.posix.join(relativeGui, "pnpm-lock.yaml"));
   }

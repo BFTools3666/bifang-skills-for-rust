@@ -1,0 +1,79 @@
+import assert from 'node:assert/strict';
+import { spawnSync } from 'node:child_process';
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+import test from 'node:test';
+import { dependencyViolations, renderVersion, workspace } from '../.agents/skills/bifang-rust-core/scripts/workspace.mjs';
+
+test('members may only inherit workspace-registered crates', () => {
+  const allowed = [
+    '[dependencies]', 'serde.workspace = true', 'tokio = { workspace = true, features = ["fs"], optional = true }',
+    '[target.\'cfg(unix)\'.dependencies]', 'libc . workspace = true # 平台依赖',
+    '[build-dependencies]', 'tauri-build.workspace = true', '[lib]', 'path = "src/lib.rs"',
+  ].join('\n');
+  assert.deepEqual(dependencyViolations([{ file: 'ok/Cargo.toml', text: allowed }]), []);
+  const denied = [
+    '[dependencies]', 'serde = "1"', 'local = { path = "../local" }', 'remote = { workspace = true, git = "https://x" }',
+    '[dev-dependencies]', 'tokio = { version = "1", features = ["rt"] }', '[dependencies.extra]', 'version = "1"',
+  ].join('\n');
+  assert.deepEqual(dependencyViolations([{ file: 'bad/Cargo.toml', text: denied }]), [
+    'bad/Cargo.toml [dependencies] serde', 'bad/Cargo.toml [dependencies] local', 'bad/Cargo.toml [dependencies] remote',
+    'bad/Cargo.toml [dev-dependencies] tokio', 'bad/Cargo.toml [dependencies.extra]',
+  ]);
+});
+
+test('a project inside the Workspace root Cargo workspace reads its own facts and members', t => {
+  if (spawnSync('cargo', ['--version']).status !== 0) return t.skip('cargo unavailable');
+  const root = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'bifang-rust-unified-')));
+  t.after(() => fs.rmSync(root, { recursive: true, force: true }));
+  const write = (relative, content) => {
+    fs.mkdirSync(path.dirname(path.join(root, relative)), { recursive: true });
+    fs.writeFileSync(path.join(root, relative), content);
+  };
+  write('Cargo.toml', [
+    '[workspace]', 'members = ["demo/demo_core", "other/other_core"]', 'resolver = "3"', '',
+    '[workspace.package]', 'edition = "2024"', '',
+    '[workspace.dependencies]', 'demo_core = { path = "demo/demo_core" }', '',
+    '[workspace.metadata.bifang-harness.projects.demo]', 'project-id = "demo"', 'target-platforms = ["macos"]', 'interfaces = []', '',
+  ].join('\n'));
+  for (const id of ['demo', 'other']) {
+    write(id + '/' + id + '_core/Cargo.toml', '[package]\nname = "' + id + '_core"\nversion = "0.2.0"\nedition.workspace = true\n');
+    write(id + '/' + id + '_core/src/lib.rs', '');
+  }
+  const project = workspace(path.join(root, 'demo'));
+  assert.equal(project.unified, true);
+  assert.equal(project.workspaceRoot, root);
+  assert.equal(project.core.name, 'demo_core');
+  assert.deepEqual(project.members.map(pkg => pkg.name), ['demo_core']);
+  assert.deepEqual(project.facts['target-platforms'], ['macos']);
+  assert.throws(() => workspace(path.join(root, 'other')), /缺少匹配的 Cargo 共享 core/u);
+
+  const run = (command, args) => {
+    const result = spawnSync(command, args, { cwd: root, encoding: 'utf8' });
+    assert.equal(result.status, 0, result.stderr);
+    return result.stdout;
+  };
+  run('git', ['init', '--quiet']);
+  run('cargo', ['generate-lockfile', '--offline']);
+  const edits = new Map();
+  const edit = (relative, transform) => edits.set(relative, transform(fs.readFileSync(path.join(root, relative), 'utf8')));
+  const versionRequest = {
+    root: path.join(root, 'demo'), currentVersion: '0.2.0', expectedVersion: '0.3.0',
+    editText: (relative, transform) => edit('demo/' + relative, transform),
+    editWorkspaceCargoLock: transform => edit('Cargo.lock', transform),
+  };
+  renderVersion(versionRequest);
+  assert.deepEqual([...edits.keys()], ['demo/demo_core/Cargo.toml']);
+  run('git', ['add', 'Cargo.lock']);
+  renderVersion(versionRequest);
+  assert.deepEqual([...edits.keys()], ['demo/demo_core/Cargo.toml', 'Cargo.lock']);
+  for (const [relative, content] of edits) write(relative, content);
+  const metadata = JSON.parse(run('cargo', ['metadata', '--offline', '--locked', '--format-version', '1']));
+  assert.deepEqual(Object.fromEntries(metadata.packages.map(pkg => [pkg.name, pkg.version])), {
+    demo_core: '0.3.0', other_core: '0.2.0',
+  });
+
+  fs.appendFileSync(path.join(root, 'demo/demo_core/Cargo.toml'), '\n[dependencies]\nserde = "1"\n');
+  assert.throws(() => workspace(path.join(root, 'demo')), /demo_core\/Cargo\.toml \[dependencies\] serde/u);
+});

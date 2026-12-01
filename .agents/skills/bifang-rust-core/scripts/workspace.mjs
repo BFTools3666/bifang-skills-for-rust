@@ -21,20 +21,69 @@ export function initialize({ root, identity }) {
   return { member, version: '0.1.0' };
 }
 
-export function workspace(root) {
+const dependencyHeader = /^(?:target\..+\.)?(?:dev-|build-)?dependencies$/u;
+const inheritedEntry = /^\s*[A-Za-z0-9_-]+\s*(?:\.\s*workspace\s*=\s*true|=\s*\{(?=[^}]*\bworkspace\s*=\s*true\b)[^}]*\})\s*(?:#.*)?$/u;
+const sourceKeys = /\b(?:version|path|git|branch|tag|rev|registry|package)\s*=/u;
+
+/**
+ * 成员 crate 只能用 `<crate>.workspace = true`（可附 features/optional）引用工作区登记的 crate，
+ * 不得在成员内声明版本、路径、Git 或注册表来源。返回违规描述。
+ */
+export function dependencyViolations(manifests) {
+  const violations = [];
+  for (const { file, text } of manifests) {
+    let header = null;
+    for (const line of text.split(/\r?\n/u)) {
+      const table = /^\s*\[([^\][]+)\]\s*(?:#.*)?$/u.exec(line);
+      if (table) {
+        header = table[1].trim();
+        if (/(?:^|\.)(?:dev-|build-)?dependencies\./u.test(header)) violations.push(file + ' [' + header + ']');
+        continue;
+      }
+      if (!header || !dependencyHeader.test(header) || !line.trim() || line.trim().startsWith('#')) continue;
+      const name = /^\s*([A-Za-z0-9_-]+)/u.exec(line)?.[1] ?? line.trim();
+      const inline = /\{([^}]*)\}/u.exec(line)?.[1] ?? '';
+      if (!inheritedEntry.test(line) || sourceKeys.test(inline)) violations.push(file + ' [' + header + '] ' + name);
+    }
+  }
+  return violations;
+}
+
+function cargoMetadata(root) {
   const result = spawnSync('cargo', ['metadata', '--offline', '--no-deps', '--format-version', '1'], {
     cwd: root, encoding: 'utf8', timeout: 30_000, maxBuffer: 16 * 1024 * 1024,
   });
   if (result.status !== 0) throw new Error('Cargo 工作区检查失败：' + (result.error?.message ?? result.stderr));
-  const data = JSON.parse(result.stdout);
-  if (path.resolve(data.workspace_root) !== root) throw new Error('Cargo 根与项目根不一致');
-  const facts = data.metadata?.['bifang-harness'];
-  const members = data.packages.filter(pkg => data.workspace_members.includes(pkg.id));
+  return JSON.parse(result.stdout);
+}
+
+/**
+ * 项目可以是独立 Cargo 工作区，也可以是 Monorepo Workspace 根工作区的直接子目录。
+ * 后者的项目事实位于根清单 [workspace.metadata.bifang-harness.projects.<目录>]，成员只取本项目目录内的 crate。
+ */
+export function workspace(root) {
+  const data = cargoMetadata(root);
+  const workspaceRoot = path.resolve(data.workspace_root);
+  const directory = path.relative(workspaceRoot, root);
+  const unified = workspaceRoot !== root;
+  if (unified && (!directory || directory.startsWith('..') || path.isAbsolute(directory) || directory.includes(path.sep))) {
+    throw new Error('Cargo 根与项目根不一致');
+  }
+  const facts = unified ? data.metadata?.['bifang-harness']?.projects?.[directory] : data.metadata?.['bifang-harness'];
+  const inside = pkg => !unified || path.resolve(pkg.manifest_path).startsWith(root + path.sep);
+  const members = data.packages.filter(pkg => data.workspace_members.includes(pkg.id) && inside(pkg));
   const core = members.find(pkg => pkg.name === facts?.['project-id'] + '_core');
   if (!core || !Array.isArray(facts.interfaces) || !Array.isArray(facts['target-platforms'])) {
     throw new Error('项目缺少匹配的 Cargo 共享 core 或接口元数据');
   }
-  return { data, facts, members, core };
+  const violations = dependencyViolations(members.map(pkg => ({
+    file: path.relative(root, pkg.manifest_path).split(path.sep).join('/'), text: fs.readFileSync(pkg.manifest_path, 'utf8'),
+  })));
+  if (violations.length) {
+    throw new Error('Cargo 成员须引用工作区登记的 crate（<crate>.workspace = true），不得自行声明版本、路径或来源：\n' +
+      violations.join('\n'));
+  }
+  return { data, facts, members, core, workspaceRoot, unified };
 }
 
 export function version({ root }) {
@@ -77,8 +126,8 @@ export function updateWorkspaceLock(source, names, previous, next) {
   }).join('');
 }
 
-export function renderVersion({ root, currentVersion, expectedVersion, editText, editJsonVersion }) {
-  const { facts, core, members } = workspace(root);
+export function renderVersion({ root, currentVersion, expectedVersion, editText, editJsonVersion, editWorkspaceCargoLock }) {
+  const { facts, core, members, unified, workspaceRoot } = workspace(root);
   const product = new Set([core.name, ...facts.interfaces.map(name => facts['project-id'] + '_' + name)]);
   const names = new Set();
   let inherits = false;
@@ -102,7 +151,12 @@ export function renderVersion({ root, currentVersion, expectedVersion, editText,
     return source;
   });
   for (const relative of facts['version-mirrors'] ?? []) editJsonVersion(relative);
-  const tracked = spawnSync('git', ['ls-files', '--', 'Cargo.lock'], { cwd: root, encoding: 'utf8' });
+  const tracked = spawnSync('git', ['ls-files', '--', 'Cargo.lock'], { cwd: workspaceRoot, encoding: 'utf8' });
   if (tracked.status !== 0) throw new Error('无法读取 Cargo.lock 跟踪状态');
-  if (tracked.stdout.trim()) editText('Cargo.lock', source => updateWorkspaceLock(source, names, currentVersion, expectedVersion));
+  if (!tracked.stdout.trim()) return;
+  const update = source => updateWorkspaceLock(source, names, currentVersion, expectedVersion);
+  if (unified) {
+    if (typeof editWorkspaceCargoLock !== 'function') throw new Error('请升级 Harness 以同步 Workspace 根的 Cargo.lock');
+    editWorkspaceCargoLock(update);
+  } else editText('Cargo.lock', update);
 }

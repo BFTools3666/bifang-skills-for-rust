@@ -56,7 +56,12 @@ export function resolveCargoDeviceTarget({
   const options = { cwd, env: environment, encoding: "utf8", timeout: 30_000, maxBuffer: 32 * 1024 * 1024, windowsHide: true };
   const actual = metadata ?? readMetadata(run, "cargo", args, options);
   const actualTarget = canonicalDirectory(actual?.target_directory ?? "");
-  if (isWithin(root, actualTarget)) throw new Error("Cargo requires a configured device-global target directory outside the project");
+  // Monorepo 成员共用 Workspace 根工作区，默认 target 落在根目录内，同样不是设备级目录。
+  const workspaceRoot = actual?.cargo_workspace_root ?? actual?.workspace_root;
+  const owner = typeof workspaceRoot === "string" ? canonicalDirectory(workspaceRoot) : root;
+  if (isWithin(root, actualTarget) || isWithin(owner, actualTarget)) {
+    throw new Error("Cargo requires a configured device-global target directory outside the project");
+  }
 
   // Cargo discovers config using cwd, while rustup may select a toolchain using the original cwd.
   const rustup = run("rustup", ["which", "cargo"], options);
