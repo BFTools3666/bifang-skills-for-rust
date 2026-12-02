@@ -9,7 +9,7 @@
   "capabilities": [
     {
       "id": "rust.best-practices",
-      "keywords": ["BeautifulRust", "rust-best-practices", "所有权", "Rust 写法", "Clippy"],
+      "keywords": ["BeautifulRust", "rust-best-practices", "所有权", "Rust 写法", "Clippy", "deslop-please", "Rust 代码结构检查"],
       "title": "Rust 写法与代码质量",
       "phase": "prepare",
       "skill": ".agents/skills/bifang-rust-best-practices/SKILL.md"

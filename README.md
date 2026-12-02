@@ -4,7 +4,7 @@
 
 | 能力 | 入口 |
 | --- | --- |
-| `rust.best-practices` | [Rust 写法与代码质量](https://github.com/BFTools3666/bifang-skills-for-rust/blob/main/.agents/skills/bifang-rust-best-practices/SKILL.md)，随 Core 加载 |
+| `rust.best-practices` | [Rust 写法与代码质量](https://github.com/BFTools3666/bifang-skills-for-rust/blob/main/.agents/skills/bifang-rust-best-practices/SKILL.md)，随 Core 加载，提供 deslop-please 结构检查与下游 AGENTS.md 规则 |
 | `rust.core` | [Cargo 工作区与共享核心](https://github.com/BFTools3666/bifang-skills-for-rust/blob/main/.agents/skills/bifang-rust-core/SKILL.md) |
 | `rust.dependency-review` | [Cargo 依赖与锁策略](https://github.com/BFTools3666/bifang-skills-for-rust/blob/main/.agents/skills/bifang-rust-dependency-review/SKILL.md) |
 | `rust.file-operations` | [文件读写与数据保留](https://github.com/BFTools3666/bifang-skills-for-rust/blob/main/.agents/skills/bifang-rust-file-operations/SKILL.md) |
@@ -22,6 +22,7 @@
 node scripts/harness.mjs packs sync --pack rust
 # 使用返回的 cache 路径作为 --cache-dir（查看全量地图时运行 packs sync）
 node scripts/harness.mjs discover --pack rust --cache-dir "$pack_cache"
+node scripts/harness.mjs discover --query deslop-please --pack rust --cache-dir "$pack_cache"
 node scripts/harness.mjs load --select rust.core --cache-dir "$pack_cache"
 node scripts/harness.mjs load --role developer --select rust.migration --cache-dir "$pack_cache"
 ```
