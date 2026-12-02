@@ -12,7 +12,24 @@ Harness 入口 `load --select rust.core`。
 - Monorepo Workspace 只有一个 Cargo 工作区，位于 Workspace 根 `Cargo.toml`。Workspace 初始化时由 Harness 生成；追加 Rust 子项目时，宿主生成的项目工作区并入根清单：成员 crate 登记到根 `members`，第三方 crate 和 `framework/` 库在根 `[workspace.dependencies]` 各登记一次，`edition`、`rust-version` 来自根 `[workspace.package]`，项目事实放在 `[workspace.metadata.bifang-harness.projects.<目录>]`。产品 crate 在自己的 `[package]` 写版本，由版本工具一同改写。同名 crate 的登记不一致时，先统一根清单，再追加。
 - 成员清单只写 `<crate>.workspace = true`，可附加 `features` 或 `optional`，不得在成员内声明 `version`、`path`、`git`、`registry` 等来源。需要新 crate 时，先登记到所属工作区的 `[workspace.dependencies]`；Workspace 成员登记在根清单，独立项目登记在自己的根清单。[工作区工具](https://github.com/BFTools3666/bifang-skills-for-rust/blob/main/.agents/skills/bifang-rust-core/scripts/workspace.mjs) 的 `workspace()` 在适配器检查时拒绝违规成员。
 - 业务校验、默认值、状态转换、幂等性和领域错误由 Core 用例负责。宿主解析协议与交互，调用用例并映射结果。具体文件、进程和网络驱动拥有实际资源与生命周期。一般 Rust 写法沿用计划中的 `rust.best-practices`。
-- 新增、替换或提高直接依赖下界时，查阅 `rust.dependency-review`。使用设备已配置的共享 Cargo 产物目录；需要定位输出时用 [Cargo 工具](https://github.com/BFTools3666/bifang-skills-for-rust/blob/main/.agents/skills/bifang-rust-core/scripts/cargo_device_config.mjs) 读取实际 metadata 和目标目录。
+- 新增、替换或提高直接依赖下界时，查阅 `rust.dependency-review`。
 - 先验证 Core 成功及最高风险失败路径，再验证受影响适配器到用例的映射。可执行 `cargo test -p <crate> --lib <用例> -- --exact`，从输出确认命中了用例。沿用项目格式与 lint 入口。
+
+## Rust 构建门禁
+
+所有 Rust 编译、测试与原生打包前必须通过 [共用 Cargo 工具](https://github.com/BFTools3666/bifang-skills-for-rust/blob/main/.agents/skills/bifang-rust-core/scripts/cargo_device_config.mjs) 执行门禁：
+
+- **严格读取宿主配置**：只读取宿主全局 Cargo、Rustup 与编译器包装器配置（包括 `$CARGO_HOME/config.toml` / `config` 以及宿主环境变量中的 `CARGO_HOME`、`RUSTUP_HOME`、`RUSTC_WRAPPER`、`SCCACHE_*`、`RUSTFLAGS`、`[profile.*]`、`target-dir`、`build-dir` 等），不硬编码或猜测输出目录。
+- **按脚本指定位置构建**：严格在构建入口或阶段脚本指定的清单（`--manifest`）与实际执行目录（`--cwd` / `--command-cwd`）下校验并运行构建，完整沿用宿主配置选项。
+- **禁止私自修改构建目录**：严禁任何辅助脚本、项目或 Workspace 内的 `.cargo/config(.toml)`、环境变量覆盖（`CARGO_TARGET_DIR`、`CARGO_BUILD_TARGET_DIR`、`CARGO_BUILD_BUILD_DIR`）或命令行参数（`--target-dir`、`--config build.target-dir=...`、`--config build.build-dir=...`）篡改 Rust 构建输出目录。缺少宿主全局共享输出配置或解析结果冲突时立即阻断，先修正冲突再构建。
+- **隔离环境继承**：需要隔离源码或制品暂存目录时，隔离目录仅承载被隔离文件；启动任何编译子进程前必须先完整继承宿主的 Cargo、Rustup 与 `sccache` 配置。
+
+Harness 的受管入口自动执行门禁。手动构建时，可从原命令目录运行以下入口，`--cwd` 显式指出 Cargo 实际启动的目录，`--command-cwd` 指出封装命令目录：
+
+```text
+node <Cargo 工具路径> --project-root <项目根> --manifest <Cargo.toml> --cwd <Cargo 执行目录> [--command-cwd <命令执行目录>] -- cargo build
+```
+
+省略 `-- cargo build` 可只核对配置，并读取 JSON 中的 `targetDirectory`。清单和执行目录可使用相对于项目根的路径。
 
 交回实际用例、稳定输入输出与错误、接入的适配器和测试证据。
