@@ -57,7 +57,8 @@ test('a project inside the Workspace root Cargo workspace reads its own facts an
   run('git', ['init', '--quiet']);
   run('cargo', ['generate-lockfile', '--offline']);
   const edits = new Map();
-  const edit = (relative, transform) => edits.set(relative, transform(fs.readFileSync(path.join(root, relative), 'utf8')));
+  const edit = (relative, transform) =>
+    edits.set(relative.split(path.sep).join('/'), transform(fs.readFileSync(path.join(root, relative), 'utf8')));
   const versionRequest = {
     root: path.join(root, 'demo'), currentVersion: '0.2.0', expectedVersion: '0.3.0',
     editText: (relative, transform) => edit('demo/' + relative, transform),
