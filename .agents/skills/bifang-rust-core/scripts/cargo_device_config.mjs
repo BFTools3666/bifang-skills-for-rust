@@ -100,6 +100,29 @@ function manifestIn(cwd, root) {
   }
 }
 
+const rustArchitectures = { arm64: "aarch64", x64: "x86_64", ia32: "i686" };
+const rustSystems = { darwin: "darwin", linux: "linux", win32: "windows" };
+
+/** Validates `rustc -vV` output against the running host and returns its native target triple. */
+export function hostTripleFrom(rustcOutput, { platform = process.platform, arch = process.arch } = {}) {
+  const triple = /^host: ([a-z0-9_.-]+)\r?$/mu.exec(rustcOutput)?.[1];
+  const architecture = rustArchitectures[arch];
+  const system = rustSystems[platform];
+  if (!triple || !architecture || !system || !triple.startsWith(architecture + "-") || !triple.split("-").includes(system)) {
+    throw new Error("Rust 工具链宿主与本机系统或架构不一致：" + (triple ?? "未知"));
+  }
+  return triple;
+}
+
+/** Native target triple of the Rust toolchain used in `cwd`. */
+export function rustHostTriple(cwd, { timeout = 30_000 } = {}) {
+  const result = spawnSync("rustc", ["-vV"], { cwd, encoding: "utf8", timeout, windowsHide: true });
+  if (result.error || result.status !== 0) {
+    throw new Error("无法读取 Rust 宿主：" + (result.error?.message ?? result.stderr?.trim()));
+  }
+  return hostTripleFrom(result.stdout);
+}
+
 /** 校验执行位置与设备的有效 Cargo 设置，并返回供真实构建继承的环境。 */
 export function prepareCargoBuild({
   projectRoot, manifestPath, buildDirectory = manifestPath ? path.dirname(manifestPath) : ".",
