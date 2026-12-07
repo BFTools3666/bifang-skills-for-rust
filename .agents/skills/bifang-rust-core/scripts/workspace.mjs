@@ -143,13 +143,40 @@ export function renderVersion({ root, currentVersion, expectedVersion, editText,
   }
   if (inherits) tables.set('Cargo.toml', [...(tables.get('Cargo.toml') ?? []), workspaceVersionTable]);
   else for (const name of names) if (!product.has(name)) names.delete(name);
-  for (const [file, sections] of tables) editText(file, source => {
-    for (const section of sections) {
-      if (!section.test(source)) throw new Error('无法定位 Cargo 版本表：' + file);
-      source = source.replace(section, table => replaceVersion(table, currentVersion, expectedVersion));
+  const updateExactLocalPathDeps = source => {
+    const escapedPrev = currentVersion.replace(/[.*+?^${}()|[\]\\]/gu, '\\$&');
+    return source.split('\n').map(line => {
+      const match = /^([ \t]*)([A-Za-z0-9_-]+)[ \t]*=[ \t]*\{([^\r\n]*)\}([ \t]*(?:#[^\r\n]*)?\r?)$/u.exec(line);
+      if (!match || !names.has(match[2])) return line;
+      const body = match[3];
+      if (!/\bpath[ \t]*=[ \t]*["'][^"']+["']/u.test(body)) return line;
+      const versionPattern = new RegExp('(\\bversion[ \\t]*=[ \\t]*["\'])(=?)(' + escapedPrev + ')(["\'])', 'u');
+      if (!versionPattern.test(body)) return line;
+      const nextBody = body.replace(versionPattern, (_, head, op, _old, quote) => head + op + expectedVersion + quote);
+      return match[1] + match[2] + ' = {' + nextBody + '}' + match[4];
+    }).join('\n');
+  };
+  const editedFiles = new Set();
+  for (const [file, sections] of tables) {
+    editedFiles.add(file);
+    editText(file, source => {
+      for (const section of sections) {
+        if (!section.test(source)) throw new Error('无法定位 Cargo 版本表：' + file);
+        source = source.replace(section, table => replaceVersion(table, currentVersion, expectedVersion));
+      }
+      return updateExactLocalPathDeps(source);
+    });
+  }
+  const extraManifests = [
+    ...(unified ? [] : ['Cargo.toml']),
+    ...members.map(pkg => path.relative(root, pkg.manifest_path)),
+  ].filter(file => !editedFiles.has(file) && fs.lstatSync(path.join(root, file), { throwIfNoEntry: false })?.isFile());
+  for (const file of new Set(extraManifests)) {
+    const before = fs.readFileSync(path.join(root, file), 'utf8');
+    if (updateExactLocalPathDeps(before) !== before) {
+      editText(file, updateExactLocalPathDeps);
     }
-    return source;
-  });
+  }
   for (const relative of facts['version-mirrors'] ?? []) editJsonVersion(relative);
   const tracked = spawnSync('git', ['ls-files', '--', 'Cargo.lock'], { cwd: workspaceRoot, encoding: 'utf8' });
   if (tracked.status !== 0) throw new Error('无法读取 Cargo.lock 跟踪状态');
