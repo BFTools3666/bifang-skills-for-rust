@@ -31,7 +31,7 @@
     },
     {
       "id": "rust.dependency-review",
-      "keywords": ["Cargo.lock", "MSRV", "依赖升级", "锁文件"],
+      "keywords": ["Cargo.lock", "MSRV", "依赖升级", "锁文件", "Rust 技术标准", "Rust 事实标准", "Rust 默认选型", "Tokio", "Jiff", "日期时间"],
       "title": "Cargo 依赖与锁策略",
       "phase": "prepare",
       "skill": ".agents/skills/bifang-rust-dependency-review/SKILL.md",
