@@ -1,6 +1,6 @@
 ---
 name: bifang-rust-core
-description: 建立或维护 Tauri、NSH 等毕方应用的 Cargo workspace 与共享 Rust Core。处理 crate 划分、业务用例、宿主边界、Rust 工具链和定向测试。
+description: 建立或维护毕方项目的 Cargo workspace 与共享 Rust Core。处理 crate 划分、业务用例、宿主边界、Rust 工具链和定向测试。
 ---
 
 # Cargo 工作区与共享核心
