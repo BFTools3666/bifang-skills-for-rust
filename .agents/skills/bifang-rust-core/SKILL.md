@@ -5,6 +5,8 @@ description: 建立或维护毕方项目的 Cargo workspace 与共享 Rust Core�
 
 # Cargo 工作区与共享核心
 
+跨任务读取在 Core 传递可取消的作业和范围标识，调用端管订阅，提交前复核当前代次。批量处理和固定画布分别选读 [有界计算](../bifang-rust-best-practices/references/bounded-processing.md) 和[字形处理](../bifang-rust-best-practices/references/text-rendering.md)。
+
 Harness 入口 `load --select rust.core`。
 
 - 各能力文档中的“根 `Cargo.toml`”指项目所属 Cargo 工作区的根清单：独立项目为项目根，Monorepo Workspace 成员为 Workspace 根。已有项目先从该清单和真实调用路径确认 Core 成员、版本、工具链和用例，复用现有 API、依赖与锁策略。

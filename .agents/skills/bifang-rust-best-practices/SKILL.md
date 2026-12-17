@@ -5,6 +5,12 @@ description: 为编写、重构和修复跨宿主 Rust 代码提供 BeautifulRus
 
 # Rust 写法与代码质量
 
+跨任务读取先约定[取消与提交边界](references/async-cancellation.md)。
+
+自绘图像、图表或固定画布出现缺字、截断时查[字形测量与绘制](references/text-rendering.md)。
+
+异步取消、大数据量或内存压力按[有界计算和等价性验证](references/bounded-processing.md)定位。
+
 适用于 Core、库、工具和宿主中的 Rust 代码。从实际 Cargo 成员确认公开 API、工具链、lint 和测试入口。需要详细写法或规则出处时查阅 [BeautifulRust 写法指南](https://github.com/morganlinton/BeautifulRust/blob/main/skills/rust-best-practices/SKILL.md)。
 
 - 用所有权和借用表达数据生命周期。公开接口按调用方的实际使用方式决定借用或转移所有权。

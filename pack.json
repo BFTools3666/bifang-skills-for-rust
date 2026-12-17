@@ -11,7 +11,7 @@
     {
       "id": "rust.best-practices",
       "addWhenDetected": ["Rust"],
-      "keywords": ["BeautifulRust", "rust-best-practices", "所有权", "Rust 写法", "Clippy", "deslop-please", "Rust 代码结构检查"],
+      "keywords": ["BeautifulRust", "rust-best-practices", "所有权", "Rust 写法", "Clippy", "deslop-please", "Rust 代码结构检查", "T02", "数据处理与资源效率", "大数据量", "内存上涨", "异步任务取消", "T05", "高质量文字渲染", "字形处理", "字素簇", "图片文字缺字", "T01", "异步取消", "过期响应", "Emoji 被截断"],
       "title": "Rust 写法与代码质量",
       "phase": "prepare",
       "skill": ".agents/skills/bifang-rust-best-practices/SKILL.md"
@@ -43,7 +43,7 @@
     },
     {
       "id": "rust.file-operations",
-      "keywords": ["文件读写", "原子写入", "导入导出", "数据保留"],
+      "keywords": ["文件读写", "原子写入", "导入导出", "数据保留", "T03", "文件一致性", "文件恢复", "写入文件时程序退出"],
       "title": "Rust 文件操作与数据保留",
       "phase": "implement",
       "skill": ".agents/skills/bifang-rust-file-operations/SKILL.md",
