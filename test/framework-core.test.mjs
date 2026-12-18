@@ -44,7 +44,9 @@ test('the generated Core moves to framework with pinned workspace values and a f
   assert.equal(core.to, 'framework/demo_domain');
   assert.match(core.manifest, /^name = "demo_domain"$/mu);
   assert.match(core.manifest, /^rust-version = "1\.100\.0"$/mu);
-  assert.match(core.manifest, /^tokio = \{ version = "1\.54\.1"/mu);
+  const candidates = new URL('../.agents/skills/bifang-rust-dependency-review/references/registry-candidates.json', import.meta.url);
+  const { crates } = JSON.parse(fs.readFileSync(candidates, 'utf8'));
+  assert.equal(/^tokio = \{ version = "([^"]+)"/mu.exec(core.manifest)?.[1], crates.tokio.version);
   assert.doesNotMatch(core.manifest, /\.workspace = true/u);
   assert.equal(core.manifestSha256, sha256(Buffer.from(core.manifest)));
   const undo = [];
