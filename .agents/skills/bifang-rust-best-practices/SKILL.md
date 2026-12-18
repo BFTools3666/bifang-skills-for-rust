@@ -19,4 +19,4 @@ description: 为编写、重构和修复跨宿主 Rust 代码提供 BeautifulRus
 - 用领域类型表达互斥状态和已校验的值。用 `Result` 传递可预期失败，在适配边界补充操作上下文并映射稳定错误。
 - 异步工作明确取消、资源回收与并发归属。涉及 `unsafe` 或 FFI 时，记录调用者必须满足的前提和所有权约定。
 - 沿用项目的 lint 策略以及宿主全局 Cargo 配置与输出目录（不得通过脚本或参数私自修改 `target-dir`）。执行覆盖本次变更的格式检查、项目约定的 Clippy 检查及非空测试，记录实际命中的用例。
-- 提交 Rust 源码变更前检查代码结构，记录命令、检查范围及诊断。Harness `push` 会在推送前再次检查。工具安装、运行和修复规则见 [下游 AGENTS.md 的 Rust 代码结构检查](references/agents-deslop-please.md)。
+- 暂存 Rust 源码或 Cargo 清单变更后，按[本地提交检查](references/agents-rust-commit.md)核对检查范围及诊断。Harness `push` 会在推送前再次检查。工具安装、运行和修复规则见 [下游 AGENTS.md 的 Rust 代码结构检查](references/agents-deslop-please.md)。
