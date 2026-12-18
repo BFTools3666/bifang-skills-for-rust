@@ -4,7 +4,7 @@
 
 ## SeaORM 2 的参数化语句与执行器
 
-固定技术族候选保持 SeaORM 2.0.4；仅在关系型数据库能力已批准时使用，不为初始化预装。官方 [ConnectionTrait](https://docs.rs/sea-orm/2.0.4/sea_orm/trait.ConnectionTrait.html) 和 [连接源码](https://docs.rs/crate/sea-orm/2.0.4/source/src/database/connection.rs) 的入口分为：
+关系型数据库使用 SeaORM 2.0.4 候选和 Entity 模式。查询用 SeaQuery 构造，优先传借用的构造器。选型与 SQLx 例外见[共用 Rust 技术标准](technology-standards.md)。官方 [ConnectionTrait](https://docs.rs/sea-orm/2.0.4/sea_orm/trait.ConnectionTrait.html) 和 [连接源码](https://docs.rs/crate/sea-orm/2.0.4/source/src/database/connection.rs) 的入口分为：
 
 | 输入 | 入口 |
 |---|---|

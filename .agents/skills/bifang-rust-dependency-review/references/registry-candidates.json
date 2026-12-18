@@ -97,6 +97,13 @@
       "declaredRustVersion": "1.88.0",
       "source": "https://crates.io/api/v1/crates/jsonwebtoken/12.0.0"
     },
+    "krafka": {
+      "checkedOn": "2026-12-18",
+      "version": "0.40.0",
+      "latestStable": "0.40.0",
+      "declaredRustVersion": "1.95",
+      "source": "https://crates.io/api/v1/crates/krafka/0.40.0"
+    },
     "lapin": {
       "version": "4.13.0",
       "latestStable": "4.13.0",
@@ -168,12 +175,6 @@
       "latestStable": "0.33.1",
       "declaredRustVersion": "1.75.0",
       "source": "https://crates.io/api/v1/crates/opentelemetry_sdk/0.33.1"
-    },
-    "rdkafka": {
-      "version": "0.40.0",
-      "latestStable": "0.40.0",
-      "declaredRustVersion": "1.85",
-      "source": "https://crates.io/api/v1/crates/rdkafka/0.40.0"
     },
     "redis": {
       "version": "1.8.4",

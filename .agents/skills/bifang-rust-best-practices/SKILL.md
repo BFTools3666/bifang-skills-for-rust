@@ -5,6 +5,8 @@ description: 为编写、重构和修复跨宿主 Rust 代码提供 BeautifulRus
 
 # Rust 写法与代码质量
 
+服务端和客户端的关系型数据库统一用 SeaORM + Entity，查询用 SeaQuery。只有复杂查询难以表达或实测需要性能优化时才考虑直接使用 SQLx。TLS 统一用 Rustls。见[数据库与 TLS 规则](references/agents-database-tls.md)。
+
 跨任务读取先约定[取消与提交边界](references/async-cancellation.md)。
 
 自绘图像、图表或固定画布出现缺字、截断时查[字形测量与绘制](references/text-rendering.md)。
