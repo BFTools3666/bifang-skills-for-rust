@@ -1,0 +1,19 @@
+name: NSH 从零回归
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/nsh-regression.yml'
+      - '.agents/**'
+      - 'test/**'
+      - 'AGENTS.md'
+      - 'README.md'
+      - 'pack.json'
+
+permissions:
+  contents: read
+
+jobs:
+  regression:
+    uses: BFTools3666/bifang-harness/.github/workflows/nsh-regression.yml@main

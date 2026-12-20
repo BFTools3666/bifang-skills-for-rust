@@ -14,6 +14,10 @@
 | `rust.migration` | [迁移到 Rust 与行为对照](https://github.com/BFTools3666/bifang-skills-for-rust/blob/main/.agents/skills/bifang-rust-migration/SKILL.md)，按专项选择 |
 
 
+## NSH 从零回归
+
+本包的 Skill、清单、测试、入口文档或回归工作流推送到 `main` 后，[GitHub Actions](https://github.com/BFTools3666/bifang-skills-for-rust/actions/workflows/nsh-regression.yml) 自动调用 [Harness 的远端回归](https://github.com/BFTools3666/bifang-harness/blob/main/GUIDE.md#nsh-从零验证)。检查推送 SHA、工作区与运行器依赖图、未使用依赖诊断及共享依赖清理结果。失败时从该次运行下载验证报告与日志。
+
 ## 在 Harness 中使用
 
 在 [bifang-harness](https://github.com/BFTools3666/bifang-harness) 检出目录执行。
