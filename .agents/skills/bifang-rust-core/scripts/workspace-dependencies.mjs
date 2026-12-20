@@ -3,13 +3,21 @@ import path from 'node:path';
 const dependencyHeader = /^(?:target\..+\.)?(?:dev-|build-)?dependencies$/u;
 
 /** 包含平台条件、构建与开发依赖。调用方传入工作区工具解析的清单表。 */
-export function workspaceDependencyKeys(tables) {
-  return new Set(tables.filter(t => dependencyHeader.test(t.header)).flatMap(t => t.entries.map(entry => entry.key)));
+export function workspaceDependencyKeys(tables, { inheritedOnly = false } = {}) {
+  const keys = new Set();
+  for (const { header, entries } of tables) {
+    if (!dependencyHeader.test(header)) continue;
+    for (const { key, path: parts, value } of entries) {
+      if (!inheritedOnly || value?.workspace === true || (parts?.[1] === 'workspace' && value === true)) keys.add(key);
+    }
+  }
+  return keys;
 }
 
 /** 使用完整的 cargo metadata --no-deps 包集合。宿主视图的 workspace_members 可能已按项目裁剪。 */
 export function workspaceDependencyUsage({ packages }) {
   const keys = new Set();
+  // 目录表示 Cargo 仍能找到该成员。只有依赖键才能证明有消费者需要根依赖声明。
   const directories = new Set();
   for (const pkg of packages) {
     directories.add(path.dirname(pkg.manifest_path));

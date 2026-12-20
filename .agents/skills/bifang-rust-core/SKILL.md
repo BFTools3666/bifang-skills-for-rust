@@ -14,6 +14,7 @@ Harness 入口 `load --select rust.core`。
 - Monorepo Workspace 只有一个 Cargo 工作区，位于 Workspace 根 `Cargo.toml`。Workspace 初始化时由 Harness 生成；追加 Rust 子项目时，宿主生成的项目工作区并入根清单：成员 crate 登记到根 `members`，第三方 crate 和 `framework/` 库在根 `[workspace.dependencies]` 各登记一次，`edition`、`rust-version` 来自根 `[workspace.package]`，项目事实放在 `[workspace.metadata.bifang-harness.projects.<目录>]`。产品 crate 在自己的 `[package]` 写版本，由版本工具一同改写。同名 crate 的登记不一致时，先统一根清单，再追加。
 - 自动移除成员和依赖时，先核对登记的来源和原文，只回收工具创建的条目。用 Cargo 解析整个工作区，保留任何成员仍引用的路径和依赖键，包含别名、可选依赖、平台条件、构建和开发依赖。同步已有的根锁文件，解析失败时还原本次修改。
 - 成员清单只写 `<crate>.workspace = true`，可附加 `features` 或 `optional`，不得在成员内声明 `version`、`path`、`git`、`registry` 等来源。需要新 crate 时，先登记到所属工作区的 `[workspace.dependencies]`；Workspace 成员登记在根清单，独立项目登记在自己的根清单。[工作区工具](https://github.com/BFTools3666/bifang-skills-for-rust/blob/main/.agents/skills/bifang-rust-core/scripts/workspace.mjs) 的 `workspace()` 在适配器检查时拒绝违规成员。
+- 独立编译或由运行器单独链接的 crate 可只登记为工作区成员。仅在有 Rust 消费者时增加根依赖及成员继承声明。区分 Cargo 的未使用依赖和未使用工作区依赖警告，核对实际调用及链接关系，禁止用占位导入、降低 lint 级别或丢弃诊断绕过检查。
 - 新增本地路径依赖时，优先用宿主提供的受管接入命令。自动登记和验收共用同一套成员检查。核对根 `members`、`[workspace.dependencies]` 和成员继承声明，再用 `cargo metadata --offline --no-deps --format-version 1` 确认实际包名及路径。同名异源的依赖不得覆盖。
 - 业务校验、默认值、状态转换、幂等性和领域错误由 Core 用例负责。宿主解析协议与交互，调用用例并映射结果。具体文件、进程和网络驱动拥有实际资源与生命周期。一般 Rust 写法沿用计划中的 `rust.best-practices`。
 - 新增、替换或提高直接依赖下界时，查阅 `rust.dependency-review`。

@@ -102,3 +102,21 @@ test('workspace dependency usage includes aliases, conditional builds and consum
   assert.deepEqual([...usage.keys], ['alias', 'generator', 'fixture']);
   assert.deepEqual([...usage.directories], [sibling, lib]);
 });
+
+test('only inherited declarations need workspace keys, independent membership is not a Rust import', () => {
+  const tables = [
+    { header: 'dependencies', entries: [
+      { key: 'module', value: { path: 'ext/module' } },
+      { key: 'library', path: ['library','workspace'], value: true },
+    ] },
+    { header: "target.'cfg(unix)'.dev-dependencies", entries: [
+      { key: 'fixture', value: { workspace: true, optional: true } },
+    ] },
+  ];
+  assert.deepEqual([...workspaceDependencyKeys(tables, { inheritedOnly: true })], ['library','fixture']);
+  const usage = workspaceDependencyUsage({ packages: [
+    { name: 'module', manifest_path: path.resolve('ext/module/Cargo.toml'), dependencies: [] },
+  ] });
+  assert(usage.directories.has(path.resolve('ext/module')));
+  assert.equal(usage.keys.size, 0);
+});
