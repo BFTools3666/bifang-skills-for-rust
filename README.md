@@ -16,7 +16,7 @@
 
 ## NSH 从零回归
 
-本包的 Skill、清单、测试、入口文档或回归工作流推送到 `main` 后，[GitHub Actions](https://github.com/BFTools3666/bifang-skills-for-rust/actions/workflows/nsh-regression.yml) 自动调用 [Harness 的远端回归](https://github.com/BFTools3666/bifang-harness/blob/main/GUIDE.md#nsh-从零验证)。检查推送 SHA、工作区与运行器依赖图、未使用依赖诊断及共享依赖清理结果。失败时从该次运行下载验证报告与日志。
+本包的 Skill、清单、测试、入口文档或回归工作流推送到 `main` 后，[GitHub Actions](https://github.com/BFTools3666/bifang-skills-for-rust/actions/workflows/nsh-regression.yml) 自动调用 [Harness 的远端回归](https://github.com/BFTools3666/bifang-harness/blob/main/GUIDE.md#nsh-从零验证)。同一快照只执行一次全量回归。其他仓库等待全量任务成功并核对报告。在运行摘要中核对推送 SHA 和快照，按链接下载执行仓库的报告与日志，检查工作区与运行器依赖图、未使用依赖诊断及共享依赖清理结果。
 
 ## 在 Harness 中使用
 
