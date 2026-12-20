@@ -15,6 +15,12 @@ test('successful Cargo commands can still report an unused patch or dependency',
   assert.doesNotThrow(() => assertCargoDiagnostics('Checking patch-tools\nFinished', 'probe'));
 });
 
+test('a successful macOS link must fit the compact unwind table', () => {
+  const warning = 'warning: linker stderr: ld: __eh_frame section too large (max 16MB) to encode dwarf unwind offsets in compact unwind table';
+  assert.throws(() => assertCargoDiagnostics(warning + '\nFinished', 'native'), /native.*compact unwind/u);
+  assert.doesNotThrow(() => assertCargoDiagnostics('Reading __eh_frame section', 'native'));
+});
+
 test('a quiet second build cannot hide unused patch records in a generated lock', () => {
   for (const header of ['[[patch.unused]]', '  [[ patch . unused ]] # old entry']) {
     assert.throws(() => assertNoUnusedPatches('version = 4\n' + header + '\nname = "some-package"', 'runner'), /runner/u);

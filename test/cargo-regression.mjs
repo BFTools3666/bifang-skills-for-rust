@@ -7,6 +7,7 @@ import { resolveCargoDeviceTarget, rustHostTriple } from '../.agents/skills/bifa
 // Inspect a copy. The caller retains both original streams, including successful commands.
 export function assertCargoDiagnostics(output, label) {
   const text = stripVTControlCharacters(output);
+  assert.doesNotMatch(text, /__eh_frame section too large/iu, label + ' — macOS compact unwind overflow');
   const problem = text.match(/^.*(?:was not used in the crate graph|unused (?:workspace )?dependenc(?:y|ies)\b|cargo::unused_(?:workspace_)?dependencies).*$/imu);
   if (problem) assert.fail(label + ' — ' + problem[0].trim());
 }
