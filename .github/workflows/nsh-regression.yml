@@ -5,6 +5,7 @@ on:
     branches: [main]
     paths:
       - '.github/workflows/nsh-regression.yml'
+      - '.github/workflows/nsh-result.yml'
       - '.agents/**'
       - 'test/**'
       - 'AGENTS.md'
@@ -13,7 +14,8 @@ on:
 
 permissions:
   contents: read
-  actions: read
+  actions: write
+  statuses: write
 
 jobs:
   regression:
