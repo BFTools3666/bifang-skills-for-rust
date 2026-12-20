@@ -9,6 +9,8 @@ description: 选择毕方 Rust 项目的共用技术栈，核对新增、替换�
 
 存在第三方补丁时记录精确来源、目标、补丁依赖和退役条件，按[阶段与门禁](https://github.com/BFTools3666/bifang-harness/blob/main/.agents/skills/bifang-workflow-stages/SKILL.md)中的补丁协议核对。用实际 lock 和依赖树确认使用了预期来源，升级时分别跑原版与试应用版。
 
+宿主工具另行生成 Cargo 工作区时，分别检查项目和生成目录中的清单、锁文件与详细构建日志。遇到 `Patch ... was not used in the crate graph`，用 `cargo metadata --locked --format-version 1` 和 `cargo tree --locked -d` 核对实际版本、来源、特性与 `[[patch.unused]]`。检查生成器为何写入补丁，在输入端纠正来源或补丁范围。若采用同一发行的 registry 包，可通过包内 `.cargo_vcs_info.json` 对照源码提交。保留真实依赖和完整诊断，避免用占位依赖、日志过滤或手改生成文件消除警告。
+
 先读 [Rust 工作区标准](https://github.com/BFTools3666/bifang-skills-for-rust/blob/main/.agents/skills/bifang-rust-core/SKILL.md)、目标清单和锁策略。需要选用异步运行时、日期时间、序列化、日志、错误处理、配置、出站 HTTP、标识符或测试组件时，读 [共用 Rust 技术标准](references/technology-standards.md)。[共用候选记录](https://github.com/BFTools3666/bifang-skills-for-rust/blob/main/.agents/skills/bifang-rust-dependency-review/references/registry-candidates.json) 保存按 Rust 1.100.0 筛选的稳定版本。已知兼容问题及适用范围见 [兼容反馈](https://github.com/BFTools3666/bifang-skills-for-rust/blob/main/.agents/skills/bifang-rust-dependency-review/references/compatibility-feedback.md)。宿主专用候选、运行时约束和接线要求取自所选端的依赖审查。
 
 1. 确认实际依赖变更、能力与目标平台。优先标准库和项目已声明依赖；确需新增第三方运行时依赖时沿用当前授权规则。已确认接口的固定依赖沿用同一实施上下文。
