@@ -2,6 +2,8 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
+import { assertWorkspaceDependencies } from './workspace-dependencies.mjs';
+export { dependencyViolations } from './workspace-dependencies.mjs';
 
 const seed = fileURLToPath(new URL('../assets/core-workspace/', import.meta.url));
 
@@ -19,34 +21,6 @@ export function initialize({ root, identity }) {
     fs.writeFileSync(path.join(root, target), content, { flag: 'wx' });
   }
   return { member, version: '0.1.0' };
-}
-
-const dependencyHeader = /^(?:target\..+\.)?(?:dev-|build-)?dependencies$/u;
-const inheritedEntry = /^\s*[A-Za-z0-9_-]+\s*(?:\.\s*workspace\s*=\s*true|=\s*\{(?=[^}]*\bworkspace\s*=\s*true\b)[^}]*\})\s*(?:#.*)?$/u;
-const sourceKeys = /\b(?:version|path|git|branch|tag|rev|registry|package)\s*=/u;
-
-/**
- * 成员 crate 只能用 `<crate>.workspace = true`（可附 features/optional）引用工作区登记的 crate，
- * 不得在成员内声明版本、路径、Git 或注册表来源。返回违规描述。
- */
-export function dependencyViolations(manifests) {
-  const violations = [];
-  for (const { file, text } of manifests) {
-    let header = null;
-    for (const line of text.split(/\r?\n/u)) {
-      const table = /^\s*\[([^\][]+)\]\s*(?:#.*)?$/u.exec(line);
-      if (table) {
-        header = table[1].trim();
-        if (/(?:^|\.)(?:dev-|build-)?dependencies\./u.test(header)) violations.push(file + ' [' + header + ']');
-        continue;
-      }
-      if (!header || !dependencyHeader.test(header) || !line.trim() || line.trim().startsWith('#')) continue;
-      const name = /^\s*([A-Za-z0-9_-]+)/u.exec(line)?.[1] ?? line.trim();
-      const inline = /\{([^}]*)\}/u.exec(line)?.[1] ?? '';
-      if (!inheritedEntry.test(line) || sourceKeys.test(inline)) violations.push(file + ' [' + header + '] ' + name);
-    }
-  }
-  return violations;
 }
 
 function cargoMetadata(root) {
@@ -76,13 +50,9 @@ export function workspace(root) {
   if (!core || !Array.isArray(facts.interfaces) || !Array.isArray(facts['target-platforms'])) {
     throw new Error('项目缺少匹配的 Cargo 共享 core 或接口元数据');
   }
-  const violations = dependencyViolations(members.map(pkg => ({
+  assertWorkspaceDependencies(members.map(pkg => ({
     file: path.relative(root, pkg.manifest_path).split(path.sep).join('/'), text: fs.readFileSync(pkg.manifest_path, 'utf8'),
   })));
-  if (violations.length) {
-    throw new Error('Cargo 成员须引用工作区登记的 crate（<crate>.workspace = true），不得自行声明版本、路径或来源：\n' +
-      violations.join('\n'));
-  }
   return { data, facts, members, core, workspaceRoot, unified };
 }
 

@@ -78,3 +78,11 @@ test('a project inside the Workspace root Cargo workspace reads its own facts an
   fs.appendFileSync(path.join(root, 'demo/demo_core/Cargo.toml'), '\n[dependencies]\nserde = "1"\n');
   assert.throws(() => workspace(path.join(root, 'demo')), /demo_core\/Cargo\.toml \[dependencies\] serde/u);
 });
+
+test('installed dependency policy checks proposed manifests before they are written', async () => {
+  const { assertWorkspaceDependencies } = await import('../.agents/skills/bifang-rust-core/scripts/workspace-dependencies.mjs');
+  const file = 'app/Cargo.toml';
+  assert.doesNotThrow(() => assertWorkspaceDependencies([{ file, text: '[dependencies]\nlocal.workspace = true' }]));
+  assert.throws(() => assertWorkspaceDependencies([{ file, text: '[dependencies]\nlocal = { path = "ext/local" }' }]),
+    /app\/Cargo\.toml \[dependencies\] local/u);
+});
