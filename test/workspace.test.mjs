@@ -4,6 +4,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import test from 'node:test';
+import { workspaceDependencyKeys, workspaceDependencyUsage } from '../.agents/skills/bifang-rust-core/scripts/workspace-dependencies.mjs';
 import { dependencyViolations, renderVersion, workspace } from '../.agents/skills/bifang-rust-core/scripts/workspace.mjs';
 
 test('members may only inherit workspace-registered crates', () => {
@@ -85,4 +86,19 @@ test('installed dependency policy checks proposed manifests before they are writ
   assert.doesNotThrow(() => assertWorkspaceDependencies([{ file, text: '[dependencies]\nlocal.workspace = true' }]));
   assert.throws(() => assertWorkspaceDependencies([{ file, text: '[dependencies]\nlocal = { path = "ext/local" }' }]),
     /app\/Cargo\.toml \[dependencies\] local/u);
+});
+
+test('workspace dependency usage includes aliases, conditional builds and consumers outside a project view', () => {
+  const sibling = path.resolve('sibling');
+  const lib = path.resolve('lib');
+  const tables = ['dependencies', 'dev-dependencies', "target.'cfg(windows)'.build-dependencies", 'lib']
+    .map((header, i) => ({ header, entries: [{ key: 'key' + i }] }));
+  assert.deepEqual([...workspaceDependencyKeys(tables)], ['key0', 'key1', 'key2']);
+  const usage = workspaceDependencyUsage({ workspace_members: [], packages: [{
+    manifest_path: path.join(sibling, 'Cargo.toml'),
+    dependencies: [{ name: 'library', rename: 'alias', optional: true, path: lib },
+      { name: 'generator', kind: 'build', target: 'cfg(windows)' }, { name: 'fixture', kind: 'dev' }],
+  }] });
+  assert.deepEqual([...usage.keys], ['alias', 'generator', 'fixture']);
+  assert.deepEqual([...usage.directories], [sibling, lib]);
 });

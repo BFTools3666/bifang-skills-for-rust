@@ -1,4 +1,25 @@
+import path from 'node:path';
+
 const dependencyHeader = /^(?:target\..+\.)?(?:dev-|build-)?dependencies$/u;
+
+/** 包含平台条件、构建与开发依赖。调用方传入工作区工具解析的清单表。 */
+export function workspaceDependencyKeys(tables) {
+  return new Set(tables.filter(t => dependencyHeader.test(t.header)).flatMap(t => t.entries.map(entry => entry.key)));
+}
+
+/** 使用完整的 cargo metadata --no-deps 包集合。宿主视图的 workspace_members 可能已按项目裁剪。 */
+export function workspaceDependencyUsage({ packages }) {
+  const keys = new Set();
+  const directories = new Set();
+  for (const pkg of packages) {
+    directories.add(path.dirname(pkg.manifest_path));
+    for (const dep of pkg.dependencies) {
+      keys.add(dep.rename ?? dep.name);
+      if (dep.path) directories.add(path.resolve(dep.path));
+    }
+  }
+  return { keys, directories };
+}
 const inheritedEntry = /^\s*[A-Za-z0-9_-]+\s*(?:\.\s*workspace\s*=\s*true|=\s*\{(?=[^}]*\bworkspace\s*=\s*true\b)[^}]*\})\s*(?:#.*)?$/u;
 const sourceKeys = /\b(?:version|path|git|branch|tag|rev|registry|package)\s*=/u;
 
