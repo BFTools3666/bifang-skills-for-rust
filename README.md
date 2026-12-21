@@ -16,7 +16,9 @@
 
 ## NSH 从零回归
 
-在 [Harness 源码仓](https://github.com/BFTools3666/bifang-harness) 根目录运行 `node test/nsh-remote.mjs`，即可在本机从最新远端主线和空能力包缓存创建测试项目。需要保留报告时，追加 `--output <新目录>`，查看其中的 `verification/results.json` 和 `verification/logs/`。回归会检查工作区和运行器依赖图、未使用依赖警告、共享依赖清理和 macOS 链接器的 `__eh_frame section too large` 诊断。详见[NSH 从零验证](https://github.com/BFTools3666/bifang-harness/blob/main/GUIDE.md#nsh-从零验证)。
+维护 Harness、NSH 或 Rust 源码时，Harness 在 `branch sync` 或本地能力包校验成功后自动安装 `pre-commit`。涉及 NSH 的提交会按暂存区内容从空缓存创建项目，验证工作区和运行器依赖图、共享依赖清理、未使用依赖警告和 macOS 链接器的 `__eh_frame section too large` 诊断。跨仓修改先分别暂存，再依次提交。相同源码和工具版本复用通过记录，失败会阻止提交。
+
+报告保存在 Harness 源码仓的 `.git/bifang-nsh-check/verification/results.json`，原始日志在同级 `logs/`。详见[NSH 从零验证](https://github.com/BFTools3666/bifang-harness/blob/main/GUIDE.md#nsh-从零验证)。
 
 ## 在 Harness 中使用
 
