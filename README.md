@@ -18,7 +18,7 @@
 
 维护 Harness、NSH 或 Rust 源码时，Harness 在 `branch sync` 或本地能力包校验成功后自动安装 `pre-commit`。跨仓修改先分别暂存，再依次提交。只改 NSH 文档、知识索引或 Skill 说明时，提交前合并三个暂存区的影响范围，仅对受影响的检索词、角色及关联 Skill 验证检索和加载。任一文件无法确定范围时，自动回退到完整检索和加载。模板、脚本、依赖或执行配置有改动时，自动从零创建项目并检查依赖图和原始警告。相同快照可跨仓复用通过记录，轻量结果不能代替全量回归。任一检查失败都会阻止提交。
 
-纯文档提交复用 Harness 源码仓 `.git/bifang-nsh-check/knowledge-cache/` 中已核对的源码快照和能力包。只更新变化、缺失或损坏的部分。新改动仍会执行选中的检索和加载，无法判断范围时回退到完整检查。报告中的 `cache.origins` 和 `cache.packs` 分别记录复用和重建的源码及能力包。全量回归始终从空缓存开始。
+纯文档提交复用 Harness 源码仓 `.git/bifang-nsh-check/knowledge-cache/` 中已核对的源码快照和能力包。只更新变化、缺失或损坏的部分。Git 批量读取暂存改动前后的内容。同一 Node 进程按缓存、筛选条件和角色复用索引，逐词检索并读取命中的指南。检查前后核对能力包和受管层。无法判断范围时完整检索和加载，验证失败或报告缺失都会拦截提交。报告中的 `cache.origins` 和 `cache.packs` 分别记录复用和重建的源码及能力包。全量回归始终从空缓存开始。
 
 报告保存在 Harness 源码仓的 `.git/bifang-nsh-check/verification/results.json`，其中 `mode` 为 `knowledge` 表示只做检索和加载，为 `full` 表示全量回归。文档检查的 `scope` 为 `affected` 时，可在 `roles` 和 `skills` 查看关联项，为 `all` 时可从 `fallback` 查看回退原因。用 `timingsMs.total` 查看耗时。全量回归还可用 `commands[].durationMs` 定位慢命令，并在同级 `logs/` 查看原始日志。计时单位为毫秒。空模块、共享依赖和配套测试并行执行，各项耗时会重叠。两个项目使用不同的包名并共用设备构建目录。每个项目都单独检查工作区和两个运行器的锁文件与依赖图，核对共享依赖清理、未使用依赖警告和 macOS 链接器的 `__eh_frame section too large` 诊断。详见[NSH 从零验证](https://github.com/BFTools3666/bifang-harness/blob/main/GUIDE.md#nsh-从零验证)。
 
