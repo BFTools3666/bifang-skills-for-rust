@@ -18,7 +18,7 @@
 
 维护 Harness、NSH 或 Rust 源码时，Harness 在 `branch sync` 或本地能力包校验成功后自动安装 `pre-commit`。涉及 NSH 的提交会按暂存区内容从空缓存创建项目，验证工作区和运行器依赖图、共享依赖清理、未使用依赖警告和 macOS 链接器的 `__eh_frame section too large` 诊断。跨仓修改先分别暂存，再依次提交。相同源码和工具版本复用通过记录，失败会阻止提交。
 
-报告保存在 Harness 源码仓的 `.git/bifang-nsh-check/verification/results.json`，原始日志在同级 `logs/`。详见[NSH 从零验证](https://github.com/BFTools3666/bifang-harness/blob/main/GUIDE.md#nsh-从零验证)。
+报告保存在 Harness 源码仓的 `.git/bifang-nsh-check/verification/results.json`，原始日志在同级 `logs/`。用 `timingsMs.total` 查看全量回归耗时，用 `commands[].durationMs` 定位慢命令，单位均为毫秒。空模块、共享依赖和配套测试并行执行，各项耗时会重叠。两个项目使用不同的包名并共用设备构建目录。每个项目都单独检查工作区和两个运行器的锁文件、依赖图及原始警告。详见[NSH 从零验证](https://github.com/BFTools3666/bifang-harness/blob/main/GUIDE.md#nsh-从零验证)。
 
 ## 在 Harness 中使用
 
