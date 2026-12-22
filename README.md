@@ -14,6 +14,12 @@
 | `rust.migration` | [迁移到 Rust 与行为对照](https://github.com/BFTools3666/bifang-skills-for-rust/blob/main/.agents/skills/bifang-rust-migration/SKILL.md)，按专项选择 |
 
 
+## 与 Harness 协作
+
+- Harness `push` 和 Git 能力包安装的 `pre-commit` 都调用 [结构检查脚本](.agents/skills/bifang-rust-best-practices/scripts/deslop.mjs)。钩子将它与 Harness 的 `lifecycle-io.mjs` 和本包的 Cargo 门禁装在同一目录，保持 `checkDeslop` 的参数和文件名稳定。
+- [agent-rules.json](.agents/skills/bifang-rust-best-practices/references/agent-rules.json) 登记写入下游 `AGENTS.md` 的规则。项目已有等价的结构检查规则时，Harness 按 `satisfiedBy` 跳过。
+- 变更这些接口时先合并本仓，再合并 Harness。 [能力归属与跨仓协作](https://github.com/BFTools3666/bifang-harness/blob/main/GUIDE.md#能力归属与跨仓协作)
+
 ## NSH 从零回归
 
 维护 Harness、NSH 或 Rust 源码时，Harness 在 `branch sync` 或本地能力包校验成功后自动安装 `pre-commit`。跨仓修改先分别暂存，再依次提交。只改 NSH 文档、知识索引或 Skill 说明时，提交前合并三个暂存区的影响范围，仅对受影响的检索词、角色及关联 Skill 验证检索和加载。任一文件无法确定范围时，自动回退到完整检索和加载。模板、脚本、依赖或执行配置有改动时，自动从零创建项目并检查依赖图和原始警告。相同快照可跨仓复用通过记录，轻量结果不能代替全量回归。任一检查失败都会阻止提交。

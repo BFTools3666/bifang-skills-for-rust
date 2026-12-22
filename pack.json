@@ -14,7 +14,8 @@
       "keywords": ["BeautifulRust", "rust-best-practices", "所有权", "Rust 写法", "Clippy", "deslop-please", "Rust 代码结构检查", "T02", "数据处理与资源效率", "大数据量", "内存上涨", "异步任务取消", "T05", "高质量文字渲染", "字形处理", "字素簇", "图片文字缺字", "T01", "异步取消", "过期响应", "Emoji 被截断"],
       "title": "Rust 写法与代码质量",
       "phase": "prepare",
-      "skill": ".agents/skills/bifang-rust-best-practices/SKILL.md"
+      "skill": ".agents/skills/bifang-rust-best-practices/SKILL.md",
+      "omitFromDownstream": ["scripts"]
     },
     {
       "id": "rust.core",
