@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "checkedOn": "2026-12-18",
+  "checkedOn": "2026-12-23",
   "scope": "Stable dependency candidates shared by Bifang Rust projects. The catalog itself enables no dependency.",
   "constraints": {
     "rustMsrv": "1.100.0"
@@ -98,10 +98,10 @@
       "source": "https://crates.io/api/v1/crates/jsonwebtoken/12.0.0"
     },
     "krafka": {
-      "version": "0.40.0",
-      "latestStable": "0.40.0",
+      "version": "0.41.0",
+      "latestStable": "0.41.0",
       "declaredRustVersion": "1.95",
-      "source": "https://crates.io/api/v1/crates/krafka/0.40.0"
+      "source": "https://crates.io/api/v1/crates/krafka/0.41.0"
     },
     "lapin": {
       "version": "4.13.0",
@@ -146,10 +146,10 @@
       "source": "https://crates.io/api/v1/crates/mongodb/3.11.0"
     },
     "notify": {
-      "version": "9.0.0",
-      "latestStable": "9.0.0",
+      "version": "9.0.1",
+      "latestStable": "9.0.1",
       "declaredRustVersion": "1.91",
-      "source": "https://crates.io/api/v1/crates/notify/9.0.0"
+      "source": "https://crates.io/api/v1/crates/notify/9.0.1"
     },
     "opendal": {
       "version": "0.60.0",
@@ -188,10 +188,10 @@
       "source": "https://crates.io/api/v1/crates/reqwest/0.13.5"
     },
     "rmcp": {
-      "version": "3.16.0",
-      "latestStable": "3.16.0",
+      "version": "3.17.0",
+      "latestStable": "3.17.0",
       "declaredRustVersion": "1.88",
-      "source": "https://crates.io/api/v1/crates/rmcp/3.16.0"
+      "source": "https://crates.io/api/v1/crates/rmcp/3.17.0"
     },
     "rocketmq-client-rust": {
       "version": "1.1.0",
@@ -254,10 +254,10 @@
       "source": "https://crates.io/api/v1/crates/rustls/0.23.49"
     },
     "scalar_api_reference": {
-      "version": "0.2.40",
-      "latestStable": "0.2.40",
+      "version": "0.2.41",
+      "latestStable": "0.2.41",
       "declaredRustVersion": null,
-      "source": "https://crates.io/api/v1/crates/scalar_api_reference/0.2.40"
+      "source": "https://crates.io/api/v1/crates/scalar_api_reference/0.2.41"
     },
     "sea-orm": {
       "version": "2.0.4",
@@ -302,16 +302,16 @@
       "source": "https://crates.io/api/v1/crates/testcontainers/0.29.2"
     },
     "thiserror": {
-      "version": "2.0.21",
-      "latestStable": "2.0.21",
+      "version": "2.0.24",
+      "latestStable": "2.0.24",
       "declaredRustVersion": "1.77",
-      "source": "https://crates.io/api/v1/crates/thiserror/2.0.21"
+      "source": "https://crates.io/api/v1/crates/thiserror/2.0.24"
     },
     "tokio": {
-      "version": "1.54.2",
-      "latestStable": "1.54.2",
+      "version": "1.55.0",
+      "latestStable": "1.55.0",
       "declaredRustVersion": "1.85",
-      "source": "https://crates.io/api/v1/crates/tokio/1.54.2"
+      "source": "https://crates.io/api/v1/crates/tokio/1.55.0"
     },
     "tokio-stream": {
       "version": "0.1.19",
@@ -386,10 +386,10 @@
       "source": "https://crates.io/api/v1/crates/utoipa-scalar/0.4.0"
     },
     "uuid": {
-      "version": "1.29.3",
-      "latestStable": "1.29.3",
+      "version": "1.30.0",
+      "latestStable": "1.30.0",
       "declaredRustVersion": "1.89.0",
-      "source": "https://crates.io/api/v1/crates/uuid/1.29.3"
+      "source": "https://crates.io/api/v1/crates/uuid/1.30.0"
     },
     "validator": {
       "version": "0.21.0",
