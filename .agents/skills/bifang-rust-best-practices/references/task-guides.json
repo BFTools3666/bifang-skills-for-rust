@@ -14,5 +14,9 @@
   {
     "file": "references/async-cancellation.md",
     "triggers": ["T01", "异步取消", "异步任务取消", "取消任务", "请求乱序", "过期响应", "切换页面后旧数据又回来了", "请求竞态"]
+  },
+  {
+    "file": "references/singleflight-cancellation.md",
+    "triggers": ["同键并发合并", "同键请求合并", "请求合并后卡住", "singleflight", "等待者未唤醒", "singleflight cancellation", "singleflight leader", "coalesced request cancellation", "Tokio watch closed"]
   }
 ]
