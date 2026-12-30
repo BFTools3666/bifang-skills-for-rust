@@ -50,7 +50,7 @@ function runMainJson(...argumentsList) {
 }
 
 function withTemporaryRoot(callback) {
-  const root = mkdtempSync(path.join(tmpdir(), "afh-core-first-"));
+  const root = mkdtempSync(path.join(tmpdir(), "bifang-core-first-"));
   try { callback(root); } finally { rmSync(root, { recursive: true, force: true }); }
 }
 

@@ -5,7 +5,7 @@ description: 为毕方 Rust 项目的实际文件功能确定读写范围、覆�
 
 # Rust 文件操作
 
-涉及并发写入、原子替换或崩溃恢复时补读[文件提交与恢复](references/file-recovery.md)。
+Windows 下多个入口枚举同一目录时，核对[路径等价与去重](references/windows-paths.md)。涉及并发写入、原子替换或崩溃恢复时补读[文件提交与恢复](references/file-recovery.md)。
 
 先读 [文件操作合同](https://github.com/BFTools3666/bifang-skills-for-rust/blob/main/.agents/skills/bifang-rust-file-operations/references/file-operations.md) 的相关部分，确认对象、允许范围、冲突与覆盖策略、权限和部分失败后的恢复。缺失且会改变产品行为的策略由项目当前实施流程确认。
 
