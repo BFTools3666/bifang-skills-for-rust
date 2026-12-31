@@ -1,6 +1,6 @@
 # bifang-skills-for-rust
 
-毕方 Harness 的共用 Rust 标准。Rust Server、Tauri、NSH、CLI 和 MCP 通过能力前置关系加载本包，使用同一份 Core 工程基座、依赖准入、文件与进程合同和 Core 边界检查器。Rust 写法、代码审查和迁移接入 BeautifulRust 与 Rust-anything 的方法。各端拥有各自的运行时选型、依赖候选、宿主权限、适配器和打包路线。
+毕方 Harness 的共用 Rust 标准。Rust Server、NSH、CLI 和 MCP 通过能力前置关系加载本包，使用同一份 Core 工程基座、依赖准入、文件与进程合同和 Core 边界检查器。Rust 写法、代码审查和迁移接入 BeautifulRust 与 Rust-anything 的方法。各端拥有各自的运行时选型、依赖候选、宿主权限、适配器和打包路线。
 
 | 能力 | 入口 |
 | --- | --- |
