@@ -31,6 +31,22 @@ function cargoMetadata(root) {
   return JSON.parse(result.stdout);
 }
 
+function interfaceMemberNames(projectId, iface) {
+  const suffixed = projectId + '_' + iface;
+  return projectId.endsWith('_' + iface) ? [suffixed, projectId] : [suffixed];
+}
+
+function resolveProductMembers(facts, members) {
+  const projectId = facts['project-id'];
+  const core = members.find(pkg => pkg.name === projectId + '_core') ?? null;
+  const interfaces = facts.interfaces.flatMap(iface => {
+    const names = interfaceMemberNames(projectId, iface);
+    const matched = members.find(pkg => names.includes(pkg.name));
+    return matched ? [matched] : [];
+  });
+  return { core, interfaces };
+}
+
 /**
  * 项目可以是独立 Cargo 工作区，也可以是 Monorepo Workspace 根工作区的直接子目录。
  * 后者的项目事实位于根清单 [workspace.metadata.bifang-harness.projects.<目录>]，成员只取本项目目录内的 crate。
@@ -46,21 +62,33 @@ export function workspace(root) {
   const facts = unified ? data.metadata?.['bifang-harness']?.projects?.[directory] : data.metadata?.['bifang-harness'];
   const inside = pkg => !unified || path.resolve(pkg.manifest_path).startsWith(root + path.sep);
   const members = data.packages.filter(pkg => data.workspace_members.includes(pkg.id) && inside(pkg));
-  const core = members.find(pkg => pkg.name === facts?.['project-id'] + '_core');
-  if (!core || !Array.isArray(facts.interfaces) || !Array.isArray(facts['target-platforms'])) {
+  if (!facts || !Array.isArray(facts.interfaces) || !Array.isArray(facts['target-platforms'])) {
+    throw new Error('项目缺少匹配的 Cargo 共享 core 或接口元数据');
+  }
+  const { core, interfaces } = resolveProductMembers(facts, members);
+  if (!core && !interfaces.length) {
     throw new Error('项目缺少匹配的 Cargo 共享 core 或接口元数据');
   }
   assertWorkspaceDependencies(members.map(pkg => ({
     file: path.relative(root, pkg.manifest_path).split(path.sep).join('/'), text: fs.readFileSync(pkg.manifest_path, 'utf8'),
   })));
-  return { data, facts, members, core, workspaceRoot, unified };
+  return { data, facts, members, core, interfaces, workspaceRoot, unified };
 }
 
 export function version({ root }) {
-  const { facts, core, members } = workspace(root);
-  for (const selected of facts.interfaces) {
-    const member = members.find(pkg => pkg.name === facts['project-id'] + '_' + selected);
-    if (member?.version !== core.version) throw new Error('接口成员的 Cargo 版本与核心不一致：' + selected);
+  const { facts, core, interfaces } = workspace(root);
+  const expected = core ? core.version : interfaces[0]?.version;
+  if (!expected) throw new Error('无法定位产品 Cargo 版本');
+  if (core) {
+    for (const selected of facts.interfaces) {
+      const names = interfaceMemberNames(facts['project-id'], selected);
+      const member = interfaces.find(pkg => names.includes(pkg.name));
+      if (member?.version !== expected) throw new Error('接口成员的 Cargo 版本与核心不一致：' + selected);
+    }
+  } else {
+    for (const member of interfaces) {
+      if (member.version !== expected) throw new Error('接口成员的 Cargo 版本不一致：' + member.name);
+    }
   }
   const mirrors = facts['version-mirrors'] ?? [];
   if (!Array.isArray(mirrors)) throw new Error('version-mirrors 应为项目相对路径数组');
@@ -70,9 +98,9 @@ export function version({ root }) {
     if (!file.startsWith(root + path.sep) || fs.realpathSync(file) !== file ||
         !fs.lstatSync(file).isFile()) throw new Error('无效的版本镜像路径：' + relative);
     const actual = JSON.parse(fs.readFileSync(file, 'utf8')).version;
-    if (actual !== core.version) throw new Error('版本镜像与 Cargo 不一致：' + relative);
+    if (actual !== expected) throw new Error('版本镜像与 Cargo 不一致：' + relative);
   }
-  return core.version;
+  return expected;
 }
 
 const packageTable = /^\[package\][ \t]*(?:#[^\r\n]*)?\r?\n[\s\S]*?(?=^\[|(?![\s\S]))/mu;
@@ -97,8 +125,12 @@ export function updateWorkspaceLock(source, names, previous, next) {
 }
 
 export function renderVersion({ root, currentVersion, expectedVersion, editText, editJsonVersion, editWorkspaceCargoLock }) {
-  const { facts, core, members, unified, workspaceRoot } = workspace(root);
-  const product = new Set([core.name, ...facts.interfaces.map(name => facts['project-id'] + '_' + name)]);
+  const { facts, core, interfaces, members, unified, workspaceRoot } = workspace(root);
+  const product = new Set([
+    ...(core ? [core.name] : []),
+    ...interfaces.map(pkg => pkg.name),
+    ...facts.interfaces.flatMap(name => interfaceMemberNames(facts['project-id'], name)),
+  ]);
   const names = new Set();
   let inherits = false;
   const tables = new Map();
