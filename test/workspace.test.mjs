@@ -120,3 +120,33 @@ test('only inherited declarations need workspace keys, independent membership is
   assert(usage.directories.has(path.resolve('ext/module')));
   assert.equal(usage.keys.size, 0);
 });
+
+test('single-crate flat projects inside or outside a unified workspace resolve and bump versions without _core', t => {
+  if (spawnSync('cargo', ['--version']).status !== 0) return t.skip('cargo unavailable');
+  const root = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'bifang-rust-flat-')));
+  t.after(() => fs.rmSync(root, { recursive: true, force: true }));
+  const write = (relative, content) => {
+    fs.mkdirSync(path.dirname(path.join(root, relative)), { recursive: true });
+    fs.writeFileSync(path.join(root, relative), content);
+  };
+  write('Cargo.toml', [
+    '[workspace]', 'members = ["demo_cli"]', 'resolver = "3"', '',
+    '[workspace.package]', 'edition = "2024"', '',
+    '[workspace.metadata.bifang-harness.projects.demo_cli]', 'project-id = "demo_cli"', 'target-platforms = ["macos"]', 'interfaces = ["cli"]', '',
+  ].join('\n'));
+  write('demo_cli/Cargo.toml', '[package]\nname = "demo_cli"\nversion = "0.2.0"\nedition.workspace = true\n');
+  write('demo_cli/src/main.rs', 'fn main() {}\n');
+  const project = workspace(path.join(root, 'demo_cli'));
+  assert.equal(project.core, null);
+  assert.deepEqual(project.interfaces.map(pkg => pkg.name), ['demo_cli']);
+  const init = spawnSync('git', ['init', '--quiet'], { cwd: root, encoding: 'utf8' });
+  assert.equal(init.status, 0, init.stderr);
+  const edits = new Map();
+  renderVersion({
+    root: path.join(root, 'demo_cli'), currentVersion: '0.2.0', expectedVersion: '0.3.0',
+    editText: (relative, transform) => edits.set(relative, transform(fs.readFileSync(path.join(root, 'demo_cli', relative), 'utf8'))),
+    editWorkspaceCargoLock: () => {},
+  });
+  assert.deepEqual([...edits.keys()], ['Cargo.toml']);
+  assert.match(edits.get('Cargo.toml'), /version = "0\.3\.0"/u);
+});

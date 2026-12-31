@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 
-/** 检查 Rust workspace 的 core-first 确定性依赖边界。 */
+/** 检查 Rust workspace 中适配器与按需存在的共享核心依赖边界。 */
 
 import { readFileSync, realpathSync, statSync } from "node:fs";
 import path from "node:path";
@@ -141,9 +141,11 @@ export function validateMetadata(metadata, projectRoot) {
   const packagesByName = new Map(packages.map(pkg => [pkg.name, pkg]));
   const graph = localDependencyGraph(packagesByName);
   const adapterNames = new Set(packages.filter(isAdapter).map(pkg => pkg.name));
-  const check = scope => validateProject(scope, packagesByName, graph, adapterNames);
+  const check = (scope, projectId) => validateProject(scope, packagesByName, graph, adapterNames, ownerFor(metadata), projectId);
   const projects = metadata.metadata?.["bifang-harness"]?.projects;
-  if (!projects || !Object.keys(projects).length) return sortedUnique([...errors, ...check(packages)]);
+  if (!projects || !Object.keys(projects).length) {
+    return sortedUnique([...errors, ...check(packages, metadata.metadata?.["bifang-harness"]?.["project-id"])]);
+  }
   if (typeof metadata.workspace_root !== "string" || !path.isAbsolute(metadata.workspace_root)) {
     return sortedUnique([...errors, "Cargo 统一工作区缺少 workspace_root"]);
   }
@@ -154,64 +156,107 @@ export function validateMetadata(metadata, projectRoot) {
   for (const directory of selected ? [selected] : directories) {
     const prefix = path.join(owner, directory) + path.sep;
     const scope = packages.filter(pkg => pkg.manifest_path && path.resolve(pkg.manifest_path).startsWith(prefix));
-    errors.push(...check(scope).map(error => directory + "：" + error));
+    errors.push(...check(scope, projects[directory]?.["project-id"]).map(error => directory + "：" + error));
   }
   return sortedUnique(errors);
 }
 
-function validateProject(packages, packagesByName, graph, adapterNames) {
+function ownerFor(metadata) {
+  return typeof metadata.workspace_root === "string" && path.isAbsolute(metadata.workspace_root)
+    ? path.resolve(metadata.workspace_root)
+    : null;
+}
+
+function isSharedDomainCrate(pkg, workspaceOwner) {
+  const dir = packageDirectory(pkg);
+  if (workspaceOwner && dir) {
+    const frameworkPrefix = path.join(workspaceOwner, "framework") + path.sep;
+    if (dir.startsWith(frameworkPrefix)) return true;
+  }
+  return String(pkg.name ?? "").endsWith("_domain");
+}
+
+function validateDomainLibrary(domainPackage, packagesByName, graph, adapterNames) {
   const errors = [];
-  if (packages.some(pkg => pkg.name.endsWith("_tui"))) errors.push("TUI adapter 已退役，workspace 不得包含 _tui package");
-  const corePackages = packages.filter((packageValue) => String(packageValue.name ?? "").endsWith("_core"));
-  if (corePackages.length !== 1) {
-    errors.push(`workspace 必须且只能包含一个以 _core 结尾的共享核心 package，实际为 ${corePackages.length}`);
-    return sortedUnique(errors);
-  }
-  const corePackage = corePackages[0];
-  const coreName = String(corePackage.name);
-  const projectId = coreName.slice(0, -"_core".length);
-  if (!projectId) errors.push("共享核心 package 缺少项目标识前缀");
-  if (!hasLibraryTarget(corePackage)) errors.push(`共享核心 ${coreName} 必须公开 lib target`);
-  if (packageDirectory(corePackage) === null) errors.push(`共享核心 ${coreName} 缺少可解析的 manifest_path`);
-
-  const adapterPackages = packages.filter(isAdapter);
-  if (adapterPackages.length === 0) {
-    errors.push("workspace 至少需要一个 _cli/_mcp/_gui/_nsh adapter package");
-    return sortedUnique(errors);
-  }
-  const expectedAdapterNames = new Set(ADAPTER_SUFFIXES.map((suffix) => `${projectId}${suffix}`));
-  for (const adapterName of adapterPackages.map(pkg => pkg.name)) {
-    if (!expectedAdapterNames.has(adapterName)) errors.push(`adapter package ${adapterName} 与共享核心项目标识 ${projectId} 不一致`);
-  }
-
-  for (const [packageName, reachablePath] of [...reachablePaths(coreName, graph)].sort(([left], [right]) => left.localeCompare(right))) {
+  const domainName = String(domainPackage.name);
+  if (!hasLibraryTarget(domainPackage)) errors.push(`共享核心 ${domainName} 必须公开 lib target`);
+  if (packageDirectory(domainPackage) === null) errors.push(`共享核心 ${domainName} 缺少可解析的 manifest_path`);
+  for (const [packageName, reachablePath] of [...reachablePaths(domainName, graph)].sort(([left], [right]) => left.localeCompare(right))) {
     const pathText = reachablePath.join(" -> ");
-    if (packageName !== coreName && adapterNames.has(packageName)) {
-      errors.push(`共享核心 ${coreName} 不得依赖 adapter ${packageName} (workspace 路径: ${pathText})`);
+    if (packageName !== domainName && adapterNames.has(packageName)) {
+      errors.push(`共享核心 ${domainName} 不得依赖 adapter ${packageName} (workspace 路径: ${pathText})`);
       continue;
     }
     for (const dependency of dependencies(packagesByName.get(packageName))) {
       if (typeof dependency.name !== "string") errors.push(`workspace package ${packageName} 含缺少 name 的依赖`);
       else if (isInterfaceCrate(dependency.name)) {
-        errors.push(`共享核心 ${coreName} 不得经 workspace 路径 ${pathText} 引入接口框架 ${dependency.name} (${dependencyScope(dependency)})`);
+        errors.push(`共享核心 ${domainName} 不得经 workspace 路径 ${pathText} 引入接口框架 ${dependency.name} (${dependencyScope(dependency)})`);
       }
     }
   }
+  return errors;
+}
 
+function validateProject(packages, packagesByName, graph, adapterNames, workspaceOwner, declaredProjectId) {
+  const errors = [];
+  if (packages.some(pkg => pkg.name.endsWith("_tui"))) errors.push("TUI adapter 已退役，workspace 不得包含 _tui package");
+  const corePackages = packages.filter((packageValue) => String(packageValue.name ?? "").endsWith("_core"));
+  if (corePackages.length > 1) {
+    errors.push(`workspace 至多只能包含一个以 _core 结尾的共享核心 package，实际为 ${corePackages.length}`);
+    return sortedUnique(errors);
+  }
+  const adapterPackages = packages.filter(isAdapter);
+  if (adapterPackages.length === 0) {
+    errors.push("workspace 至少需要一个 _cli/_mcp/_gui/_nsh adapter package");
+    return sortedUnique(errors);
+  }
+
+  const corePackage = corePackages[0] ?? null;
+  if (corePackage) {
+    const coreName = String(corePackage.name);
+    const projectId = coreName.slice(0, -"_core".length);
+    if (!projectId) errors.push("共享核心 package 缺少项目标识前缀");
+    const expectedAdapterNames = new Set(ADAPTER_SUFFIXES.map((suffix) => `${projectId}${suffix}`));
+    for (const adapterName of adapterPackages.map(pkg => pkg.name)) {
+      if (!expectedAdapterNames.has(adapterName)) errors.push(`adapter package ${adapterName} 与共享核心项目标识 ${projectId} 不一致`);
+    }
+    errors.push(...validateDomainLibrary(corePackage, packagesByName, graph, adapterNames));
+  } else if (declaredProjectId) {
+    const expectedAdapterNames = new Set([
+      declaredProjectId,
+      ...ADAPTER_SUFFIXES.map((suffix) => `${declaredProjectId}${suffix}`),
+    ]);
+    for (const adapterName of adapterPackages.map(pkg => pkg.name)) {
+      if (!expectedAdapterNames.has(adapterName)) errors.push(`adapter package ${adapterName} 与项目标识 ${declaredProjectId} 不一致`);
+    }
+  }
+
+  const checkedDomains = new Set(corePackage ? [corePackage.name] : []);
   for (const adapterPackage of adapterPackages) {
     const adapterName = String(adapterPackage.name);
     const packageDependencies = dependencies(adapterPackage);
-    const directCore = packageDependencies.filter((dependency) => dependency.name === coreName
-      && (dependency.kind === null || dependency.kind === undefined)
-      && (dependency.target === null || dependency.target === undefined)
-      && !Boolean(dependency.optional ?? false)
-      && pointsToWorkspacePackage(dependency, corePackage));
-    if (directCore.length === 0) {
-      errors.push(`adapter ${adapterName} 必须以非可选、非 target-specific 的普通依赖直接依赖 workspace 内的 ${coreName}`);
+    if (corePackage) {
+      const coreName = String(corePackage.name);
+      const directCore = packageDependencies.filter((dependency) => dependency.name === coreName
+        && (dependency.kind === null || dependency.kind === undefined)
+        && (dependency.target === null || dependency.target === undefined)
+        && !Boolean(dependency.optional ?? false)
+        && pointsToWorkspacePackage(dependency, corePackage));
+      if (directCore.length === 0) {
+        errors.push(`adapter ${adapterName} 必须以非可选、非 target-specific 的普通依赖直接依赖 workspace 内的 ${coreName}`);
+      }
     }
     for (const [packageName, reachablePath] of [...reachablePaths(adapterName, graph)].sort(([left], [right]) => left.localeCompare(right))) {
       if (adapterNames.has(packageName) && packageName !== adapterName) {
         errors.push(`adapter ${adapterName} 不得依赖 adapter ${packageName} (workspace 路径: ${reachablePath.join(" -> ")})`);
+        continue;
+      }
+      if (!checkedDomains.has(packageName)) {
+        const targetPkg = packagesByName.get(packageName);
+        if (targetPkg && isSharedDomainCrate(targetPkg, workspaceOwner)) {
+          checkedDomains.add(packageName);
+          errors.push(...validateDomainLibrary(targetPkg, packagesByName, graph, adapterNames));
+        }
       }
     }
   }
@@ -293,7 +338,7 @@ export function main(argv = process.argv.slice(2)) {
   const errors = validateMetadata(metadata, selectedRoot);
   if (args.json) process.stdout.write(`${JSON.stringify(sortObject({ ok: errors.length === 0, toolError: null, errors }))}\n`);
   else if (errors.length > 0) errors.forEach((error) => process.stderr.write(`ERROR: ${error}\n`));
-  else process.stdout.write("core-first dependency check passed\n");
+  else process.stdout.write("rust core boundary check passed\n");
   return errors.length > 0 ? 1 : 0;
 }
 

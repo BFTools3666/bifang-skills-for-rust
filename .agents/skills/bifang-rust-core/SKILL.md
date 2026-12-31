@@ -3,14 +3,15 @@ name: bifang-rust-core
 description: 建立或维护毕方项目的 Cargo workspace 与共享 Rust Core。处理 crate 划分、业务用例、宿主边界、Rust 工具链和定向测试。
 ---
 
-# Cargo 工作区与共享核心
+# Cargo 工作区与按需共享核心
 
-跨任务读取在 Core 传递可取消的作业和范围标识，调用端管订阅，提交前复核当前代次。批量处理和固定画布分别选读 [有界计算](../bifang-rust-best-practices/references/bounded-processing.md) 和[字形处理](../bifang-rust-best-practices/references/text-rendering.md)。
+跨任务读取在共享核心传递可取消的作业和范围标识，调用端管订阅，提交前复核当前代次。批量处理和固定画布分别选读 [有界计算](../bifang-rust-best-practices/references/bounded-processing.md) 和[字形处理](../bifang-rust-best-practices/references/text-rendering.md)。
 
 Harness 入口 `load --select rust.core`。
 
-- 各能力文档中的“根 `Cargo.toml`”指项目所属 Cargo 工作区的根清单：独立项目为项目根，Monorepo Workspace 成员为 Workspace 根。已有项目先从该清单和真实调用路径确认 Core 成员、版本、工具链和用例，复用现有 API、依赖与锁策略。
-- 新建项目由所选宿主调用共用初始化工具生成 [中性工作区](https://github.com/BFTools3666/bifang-skills-for-rust/tree/main/.agents/skills/bifang-rust-core/assets/core-workspace)，写入已确认的项目 ID 和实际目标。根清单声明 Rust 1.100.0，成员继承 `rust-version`。`interfaces` 由宿主接线登记，中性核心只提供异步 `scaffold_status()`。Workspace 成员创建或接入时，Harness 调用本能力的 [Core 迁移工具](https://github.com/BFTools3666/bifang-skills-for-rust/blob/main/.agents/skills/bifang-rust-core/scripts/framework-core.mjs)，把未改动的中性 Core 移入根 `framework/<项目 ID>_domain`，原路径保留转发 API 的门面 crate，共享库登记在工作区依赖表，门面以 `.workspace = true` 引用。
+- **按需提取共享核心，不再默认 CoreFirst**：仅在端内或单入口内部使用的逻辑优先在端内（或单 Crate 成员内）直接实现，不预先拆出 `_core` 或 `framework/` 门面。**仅当业务需要 Rust 实现，并且可能被多个程序或入口复用时**，才将共享领域逻辑提取到 Workspace 根 `framework/<库名>`，供多个入口共同引用。
+- 各能力文档中的“根 `Cargo.toml`”指项目所属 Cargo 工作区的根清单：独立项目为项目根，Monorepo Workspace 成员为 Workspace 根。已有项目先从该清单和真实调用路径确认产品成员（以及按需存在的共享核心或 `framework/` 库）、版本、工具链和用例，复用现有 API、依赖与锁策略。
+- 需要创建独立多端共享 Core 工作区时，可复用 [中性工作区](https://github.com/BFTools3666/bifang-skills-for-rust/tree/main/.agents/skills/bifang-rust-core/assets/core-workspace)，写入已确认的项目 ID 和实际目标。根清单声明 Rust 1.100.0，成员继承 `rust-version`。若已有未改动的中性 `_core` 需迁入 Workspace 共享目录，[Core 迁移工具](https://github.com/BFTools3666/bifang-skills-for-rust/blob/main/.agents/skills/bifang-rust-core/scripts/framework-core.mjs) 可将其移入根 `framework/<项目 ID>_domain`，并在原路径保留转发 API 的门面 crate。
 - Monorepo Workspace 只有一个 Cargo 工作区，位于 Workspace 根 `Cargo.toml`。Workspace 初始化时由 Harness 生成；追加 Rust 子项目时，宿主生成的项目工作区并入根清单：成员 crate 登记到根 `members`，第三方 crate 和 `framework/` 库在根 `[workspace.dependencies]` 各登记一次，`edition`、`rust-version` 来自根 `[workspace.package]`，项目事实放在 `[workspace.metadata.bifang-harness.projects.<目录>]`。产品 crate 在自己的 `[package]` 写版本，由版本工具一同改写。同名 crate 的登记不一致时，先统一根清单，再追加。
 - 自动移除成员和依赖时，先核对登记的来源和原文，只回收工具创建的条目。用 Cargo 解析整个工作区，保留任何成员仍引用的路径和依赖键，包含别名、可选依赖、平台条件、构建和开发依赖。同步已有的根锁文件，解析失败时还原本次修改。
 - 成员清单只写 `<crate>.workspace = true`，可附加 `features` 或 `optional`，不得在成员内声明 `version`、`path`、`git`、`registry` 等来源。需要新 crate 时，先登记到所属工作区的 `[workspace.dependencies]`；Workspace 成员登记在根清单，独立项目登记在自己的根清单。[工作区工具](https://github.com/BFTools3666/bifang-skills-for-rust/blob/main/.agents/skills/bifang-rust-core/scripts/workspace.mjs) 的 `workspace()` 在适配器检查时拒绝违规成员。
