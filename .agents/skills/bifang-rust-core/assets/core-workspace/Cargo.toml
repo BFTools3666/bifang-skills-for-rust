@@ -13,5 +13,4 @@ edition = "2024"
 rust-version = "1.100.0"
 
 [workspace.dependencies]
-example_tool_core = { path = "example_tool_core" }
-tokio = { version = "1.55.0", default-features = false, features = ["macros", "rt"] }
+tokio = { version = "1.55.1", default-features = false, features = ["macros", "rt"] }

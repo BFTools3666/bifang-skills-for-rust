@@ -5,7 +5,16 @@ import os from 'node:os';
 import path from 'node:path';
 import test from 'node:test';
 import { workspaceDependencyKeys, workspaceDependencyUsage } from '../.agents/skills/bifang-rust-core/scripts/workspace-dependencies.mjs';
-import { dependencyViolations, renderVersion, workspace } from '../.agents/skills/bifang-rust-core/scripts/workspace.mjs';
+import { dependencyViolations, initialize, renderVersion, workspace } from '../.agents/skills/bifang-rust-core/scripts/workspace.mjs';
+
+test('a standalone Core is a workspace member, not its own unused dependency', t => {
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), 'bifang-rust-core-'));
+  t.after(() => fs.rmSync(root, { recursive: true, force: true }));
+  initialize({ root, identity: { projectId: 'demo', targetPlatforms: [] } });
+  const manifest = fs.readFileSync(path.join(root, 'Cargo.toml'), 'utf8');
+  assert.match(manifest, /^members = \["demo_core"\]$/mu);
+  assert.doesNotMatch(manifest, /^demo_core\s*=/mu);
+});
 
 test('members may only inherit workspace-registered crates', () => {
   const allowed = [
