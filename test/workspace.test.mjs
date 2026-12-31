@@ -11,7 +11,7 @@ test('members may only inherit workspace-registered crates', () => {
   const allowed = [
     '[dependencies]', 'serde.workspace = true', 'tokio = { workspace = true, features = ["fs"], optional = true }',
     '[target.\'cfg(unix)\'.dependencies]', 'libc . workspace = true # 平台依赖',
-    '[build-dependencies]', 'tauri-build.workspace = true', '[lib]', 'path = "src/lib.rs"',
+    '[build-dependencies]', 'prost-build.workspace = true', '[lib]', 'path = "src/lib.rs"',
   ].join('\n');
   assert.deepEqual(dependencyViolations([{ file: 'ok/Cargo.toml', text: allowed }]), []);
   const denied = [
