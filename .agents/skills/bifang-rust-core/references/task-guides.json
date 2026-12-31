@@ -1,0 +1,6 @@
+[
+  {
+    "file": "references/client-protocol.md",
+    "triggers": ["共享客户端协议", "客户端协议拆分", "按需拆包", "单宿主", "纯转发层", "运行时依赖隔离", "shared client protocol", "pass-through crate"]
+  }
+]

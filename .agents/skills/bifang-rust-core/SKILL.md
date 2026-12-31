@@ -9,6 +9,8 @@ description: 建立或维护毕方项目的 Cargo workspace 与共享 Rust Core�
 
 Harness 入口 `load --select rust.core`。
 
+单宿主合并纯转发层、跨程序复用报文或隔离运行时依赖时，参阅[按需拆包与共享客户端协议](references/client-protocol.md)，核对调用方、资源所有者和升版范围。
+
 - **按需提取共享核心，不再默认 CoreFirst**：仅在端内或单入口内部使用的逻辑优先在端内（或单 Crate 成员内）直接实现，不预先拆出 `_core` 或 `framework/` 门面。**仅当业务需要 Rust 实现，并且可能被多个程序或入口复用时**，才将共享领域逻辑提取到 Workspace 根 `framework/<库名>`，供多个入口共同引用。
 - 各能力文档中的“根 `Cargo.toml`”指项目所属 Cargo 工作区的根清单：独立项目为项目根，Monorepo Workspace 成员为 Workspace 根。已有项目先从该清单和真实调用路径确认产品成员（以及按需存在的共享核心或 `framework/` 库）、版本、工具链和用例，复用现有 API、依赖与锁策略。
 - 需要创建独立多端共享 Core 工作区时，可复用 [中性工作区](https://github.com/BFTools3666/bifang-skills-for-rust/tree/main/.agents/skills/bifang-rust-core/assets/core-workspace)，写入已确认的项目 ID 和实际目标。根清单声明 Rust 1.100.0，成员继承 `rust-version`。若已有未改动的中性 `_core` 需迁入 Workspace 共享目录，[Core 迁移工具](https://github.com/BFTools3666/bifang-skills-for-rust/blob/main/.agents/skills/bifang-rust-core/scripts/framework-core.mjs) 可将其移入根 `framework/<项目 ID>_domain`，并在原路径保留转发 API 的门面 crate。
@@ -17,7 +19,7 @@ Harness 入口 `load --select rust.core`。
 - 成员清单只写 `<crate>.workspace = true`，可附加 `features` 或 `optional`，不得在成员内声明 `version`、`path`、`git`、`registry` 等来源。需要新 crate 时，先登记到所属工作区的 `[workspace.dependencies]`；Workspace 成员登记在根清单，独立项目登记在自己的根清单。[工作区工具](https://github.com/BFTools3666/bifang-skills-for-rust/blob/main/.agents/skills/bifang-rust-core/scripts/workspace.mjs) 的 `workspace()` 在适配器检查时拒绝违规成员。
 - 独立编译或由运行器单独链接的 crate 可只登记为工作区成员。仅在有 Rust 消费者时增加根依赖及成员继承声明。区分 Cargo 的未使用依赖和未使用工作区依赖警告，核对实际调用及链接关系，禁止用占位导入、降低 lint 级别或丢弃诊断绕过检查。
 - 新增本地路径依赖时，优先用宿主提供的受管接入命令。自动登记和验收共用同一套成员检查。核对根 `members`、`[workspace.dependencies]` 和成员继承声明，再用 `cargo metadata --offline --no-deps --format-version 1` 确认实际包名及路径。同名异源的依赖不得覆盖。
-- 业务校验、默认值、状态转换、幂等性和领域错误由 Core 用例负责。宿主解析协议与交互，调用用例并映射结果。具体文件、进程和网络驱动拥有实际资源与生命周期。一般 Rust 写法沿用计划中的 `rust.best-practices`。
+- Rust 用例在成员内部或共享核心中处理业务校验、默认值、状态转换、幂等性和领域错误。宿主解析交互，调用用例并映射结果。具体文件、进程和网络驱动拥有实际资源与生命周期。一般 Rust 写法沿用计划中的 `rust.best-practices`。
 - 新增、替换或提高直接依赖下界时，查阅 `rust.dependency-review`。
 - 先验证 Core 成功及最高风险失败路径，再验证受影响适配器到用例的映射。可执行 `cargo test -p <crate> --lib <用例> -- --exact`，从输出确认命中了用例。沿用项目格式与 lint 入口。
 

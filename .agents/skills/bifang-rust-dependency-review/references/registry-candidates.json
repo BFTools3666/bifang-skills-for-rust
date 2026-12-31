@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "checkedOn": "2026-12-23",
+  "checkedOn": "2027-01-01",
   "scope": "Stable dependency candidates shared by Bifang Rust projects. The catalog itself enables no dependency.",
   "constraints": {
     "rustMsrv": "1.100.0"
@@ -98,22 +98,22 @@
       "source": "https://crates.io/api/v1/crates/jsonwebtoken/12.0.0"
     },
     "krafka": {
-      "version": "0.41.0",
-      "latestStable": "0.41.0",
+      "version": "0.44.0",
+      "latestStable": "0.44.0",
       "declaredRustVersion": "1.95",
-      "source": "https://crates.io/api/v1/crates/krafka/0.41.0"
+      "source": "https://crates.io/api/v1/crates/krafka/0.44.0"
     },
     "lapin": {
-      "version": "4.13.0",
-      "latestStable": "4.13.0",
-      "declaredRustVersion": "1.89.0",
-      "source": "https://crates.io/api/v1/crates/lapin/4.13.0"
+      "version": "4.13.1",
+      "latestStable": "4.13.1",
+      "declaredRustVersion": "1.91.0",
+      "source": "https://crates.io/api/v1/crates/lapin/4.13.1"
     },
     "lettre": {
-      "version": "0.11.26",
-      "latestStable": "0.11.26",
+      "version": "0.11.27",
+      "latestStable": "0.11.27",
       "declaredRustVersion": "1.85",
-      "source": "https://crates.io/api/v1/crates/lettre/0.11.26"
+      "source": "https://crates.io/api/v1/crates/lettre/0.11.27"
     },
     "mac-usernotifications": {
       "version": "0.3.1",
@@ -176,22 +176,22 @@
       "source": "https://crates.io/api/v1/crates/opentelemetry_sdk/0.33.1"
     },
     "redis": {
-      "version": "1.8.5",
-      "latestStable": "1.8.5",
+      "version": "1.8.6",
+      "latestStable": "1.8.6",
       "declaredRustVersion": "1.88",
-      "source": "https://crates.io/api/v1/crates/redis/1.8.5"
+      "source": "https://crates.io/api/v1/crates/redis/1.8.6"
     },
     "reqwest": {
-      "version": "0.13.5",
-      "latestStable": "0.13.5",
+      "version": "0.13.6",
+      "latestStable": "0.13.6",
       "declaredRustVersion": "1.85.0",
-      "source": "https://crates.io/api/v1/crates/reqwest/0.13.5"
+      "source": "https://crates.io/api/v1/crates/reqwest/0.13.6"
     },
     "rmcp": {
-      "version": "3.17.0",
-      "latestStable": "3.17.0",
+      "version": "3.17.1",
+      "latestStable": "3.17.1",
       "declaredRustVersion": "1.88",
-      "source": "https://crates.io/api/v1/crates/rmcp/3.17.0"
+      "source": "https://crates.io/api/v1/crates/rmcp/3.17.1"
     },
     "rocketmq-client-rust": {
       "version": "1.1.0",
@@ -278,10 +278,10 @@
       "source": "https://crates.io/api/v1/crates/serde/1.0.230"
     },
     "serde_json": {
-      "version": "1.0.157",
-      "latestStable": "1.0.157",
+      "version": "1.0.158",
+      "latestStable": "1.0.158",
       "declaredRustVersion": "1.71",
-      "source": "https://crates.io/api/v1/crates/serde_json/1.0.157"
+      "source": "https://crates.io/api/v1/crates/serde_json/1.0.158"
     },
     "sha2": {
       "version": "0.11.3",
@@ -302,16 +302,16 @@
       "source": "https://crates.io/api/v1/crates/testcontainers/0.29.2"
     },
     "thiserror": {
-      "version": "2.0.24",
-      "latestStable": "2.0.24",
+      "version": "2.0.28",
+      "latestStable": "2.0.28",
       "declaredRustVersion": "1.77",
-      "source": "https://crates.io/api/v1/crates/thiserror/2.0.24"
+      "source": "https://crates.io/api/v1/crates/thiserror/2.0.28"
     },
     "tokio": {
-      "version": "1.55.0",
-      "latestStable": "1.55.0",
+      "version": "1.55.1",
+      "latestStable": "1.55.1",
       "declaredRustVersion": "1.85",
-      "source": "https://crates.io/api/v1/crates/tokio/1.55.0"
+      "source": "https://crates.io/api/v1/crates/tokio/1.55.1"
     },
     "tokio-stream": {
       "version": "0.1.19",
@@ -386,10 +386,10 @@
       "source": "https://crates.io/api/v1/crates/utoipa-scalar/0.4.0"
     },
     "uuid": {
-      "version": "1.30.0",
-      "latestStable": "1.30.0",
+      "version": "1.30.1",
+      "latestStable": "1.30.1",
       "declaredRustVersion": "1.89.0",
-      "source": "https://crates.io/api/v1/crates/uuid/1.30.0"
+      "source": "https://crates.io/api/v1/crates/uuid/1.30.1"
     },
     "validator": {
       "version": "0.21.0",
