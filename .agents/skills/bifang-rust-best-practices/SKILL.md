@@ -7,11 +7,11 @@ description: 为编写、重构和修复跨宿主 Rust 代码提供 BeautifulRus
 
 服务端和客户端的关系型数据库统一用 SeaORM + Entity，查询用 SeaQuery。只有复杂查询难以表达或实测需要性能优化时才考虑直接使用 SQLx。TLS 统一用 Rustls。见[数据库与 TLS 规则](references/agents-database-tls.md)。
 
-跨任务读取先约定[取消与提交边界](references/async-cancellation.md)。同键请求合并时，检查[发起者退出与等待者唤醒](references/singleflight-cancellation.md)。
+跨任务读取、派发与句柄交接、取得写许可后的复核，先约定[取消与提交边界](references/async-cancellation.md)。同键请求合并时，检查[发起者退出与等待者唤醒](references/singleflight-cancellation.md)。
 
-自绘图像、图表或固定画布出现缺字、截断时查[字形测量与绘制](references/text-rendering.md)。
+自绘图像、图表或固定画布需要保留布局生成多个尺寸，或出现缺字、截断时查[字形测量与绘制](references/text-rendering.md)。
 
-异步取消、大数据量或内存压力按[有界计算和等价性验证](references/bounded-processing.md)定位。
+跨语言整数差分、解码缓冲区复用、异步取消和大数据量下的内存压力按[有界计算和等价性验证](references/bounded-processing.md)定位。
 
 适用于 Core、库、工具和宿主中的 Rust 代码。从实际 Cargo 成员确认公开 API、工具链、lint 和测试入口。需要详细写法或规则出处时查阅 [BeautifulRust 写法指南](https://github.com/morganlinton/BeautifulRust/blob/main/skills/rust-best-practices/SKILL.md)。
 

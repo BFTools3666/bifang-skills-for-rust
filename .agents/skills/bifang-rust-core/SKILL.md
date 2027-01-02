@@ -9,7 +9,7 @@ description: 建立或维护毕方项目的 Cargo workspace 与共享 Rust Core�
 
 Harness 入口 `load --select rust.core`。
 
-单宿主合并纯转发层、跨程序复用报文或隔离运行时依赖时，参阅[按需拆包与共享客户端协议](references/client-protocol.md)，核对调用方、资源所有者和升版范围。
+单宿主合并纯转发层、跨程序复用报文或隔离运行时依赖时，参阅[按需拆包与共享客户端协议](references/client-protocol.md)，核对调用方和资源所有者。用文中的四包示例区分 Cargo 工作区暂存范围、消费者回归和同步升版范围。
 
 - **按需提取共享核心，不再默认 CoreFirst**：仅在端内或单入口内部使用的逻辑优先在端内（或单 Crate 成员内）直接实现，不预先拆出 `_core` 或 `framework/` 门面。**仅当业务需要 Rust 实现，并且可能被多个程序或入口复用时**，才将共享领域逻辑提取到 Workspace 根 `framework/<库名>`，供多个入口共同引用。
 - 各能力文档中的“根 `Cargo.toml`”指项目所属 Cargo 工作区的根清单：独立项目为项目根，Monorepo Workspace 成员为 Workspace 根。已有项目先从该清单和真实调用路径确认产品成员（以及按需存在的共享核心或 `framework/` 库）、版本、工具链和用例，复用现有 API、依赖与锁策略。

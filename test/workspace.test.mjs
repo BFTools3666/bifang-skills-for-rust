@@ -5,7 +5,7 @@ import os from 'node:os';
 import path from 'node:path';
 import test from 'node:test';
 import { workspaceDependencyKeys, workspaceDependencyUsage } from '../.agents/skills/bifang-rust-core/scripts/workspace-dependencies.mjs';
-import { dependencyViolations, initialize, renderVersion, workspace } from '../.agents/skills/bifang-rust-core/scripts/workspace.mjs';
+import { dependencyViolations, initialize, renderVersion, updateWorkspaceLock, workspace } from '../.agents/skills/bifang-rust-core/scripts/workspace.mjs';
 
 test('a standalone Core is a workspace member, not its own unused dependency', t => {
   const root = fs.mkdtempSync(path.join(os.tmpdir(), 'bifang-rust-core-'));
@@ -42,15 +42,30 @@ test('a project inside the Workspace root Cargo workspace reads its own facts an
     fs.writeFileSync(path.join(root, relative), content);
   };
   write('Cargo.toml', [
-    '[workspace]', 'members = ["demo/demo_core", "other/other_core"]', 'resolver = "3"', '',
+    '[workspace]', 'members = ["demo/demo_core", "other/other_core", "shared/runtime", "shared/protocol"]', 'resolver = "3"', '',
     '[workspace.package]', 'edition = "2024"', '',
-    '[workspace.dependencies]', 'demo_core = { path = "demo/demo_core" }', '',
+    '[workspace.dependencies]', 'demo_core = { path = "demo/demo_core" }',
+    'runtime = { path = "shared/runtime" }', 'protocol = { path = "shared/protocol" }', '',
     '[workspace.metadata.bifang-harness.projects.demo]', 'project-id = "demo"', 'target-platforms = ["macos"]', 'interfaces = []', '',
   ].join('\n'));
   for (const id of ['demo', 'other']) {
     write(id + '/' + id + '_core/Cargo.toml', '[package]\nname = "' + id + '_core"\nversion = "0.2.0"\nedition.workspace = true\n');
     write(id + '/' + id + '_core/src/lib.rs', '');
   }
+  // Both products consume the protocol. Only demo and its external runtime ship together.
+  for (const name of ['runtime', 'protocol']) {
+    write('shared/' + name + '/Cargo.toml', '[package]\nname = "' + name + '"\nversion = "0.2.0"\nedition.workspace = true\n');
+    write('shared/' + name + '/src/lib.rs', '');
+  }
+  const depend = (dir, dependency) => fs.appendFileSync(path.join(root, dir, 'Cargo.toml'),
+    '\n[dependencies]\n' + dependency + '.workspace = true\n');
+  depend('demo/demo_core', 'runtime');
+  depend('shared/runtime', 'protocol');
+  const sibling = path.join(root, 'other/other_core/Cargo.toml');
+  fs.renameSync(sibling, sibling + '.missing');
+  assert.throws(() => workspace(path.join(root, 'demo')), /other_core/u);
+  fs.renameSync(sibling + '.missing', sibling);
+  depend('other/other_core', 'protocol');
   const project = workspace(path.join(root, 'demo'));
   assert.equal(project.unified, true);
   assert.equal(project.workspaceRoot, root);
@@ -68,7 +83,7 @@ test('a project inside the Workspace root Cargo workspace reads its own facts an
   run('cargo', ['generate-lockfile', '--offline']);
   const edits = new Map();
   const edit = (relative, transform) =>
-    edits.set(relative.split(path.sep).join('/'), transform(fs.readFileSync(path.join(root, relative), 'utf8')));
+    edits.set(relative.split(path.sep).join('/'), transform(edits.get(relative) ?? fs.readFileSync(path.join(root, relative), 'utf8')));
   const versionRequest = {
     root: path.join(root, 'demo'), currentVersion: '0.2.0', expectedVersion: '0.3.0',
     editText: (relative, transform) => edit('demo/' + relative, transform),
@@ -76,16 +91,23 @@ test('a project inside the Workspace root Cargo workspace reads its own facts an
   };
   renderVersion(versionRequest);
   assert.deepEqual([...edits.keys()], ['demo/demo_core/Cargo.toml']);
+  edits.clear(); // A new preview starts from the tracked workspace.
   run('git', ['add', 'Cargo.lock']);
   renderVersion(versionRequest);
   assert.deepEqual([...edits.keys()], ['demo/demo_core/Cargo.toml', 'Cargo.lock']);
+  // A project hook must extend the proposed root lock, without discarding the host edit.
+  edit('shared/runtime/Cargo.toml', source => source.replace('0.2.0', '0.3.0'));
+  versionRequest.editWorkspaceCargoLock(source => updateWorkspaceLock(source, new Set(['runtime']), '0.2.0', '0.3.0'));
   for (const [relative, content] of edits) write(relative, content);
   const metadata = JSON.parse(run('cargo', ['metadata', '--offline', '--locked', '--format-version', '1']));
   assert.deepEqual(Object.fromEntries(metadata.packages.map(pkg => [pkg.name, pkg.version])), {
-    demo_core: '0.3.0', other_core: '0.2.0',
+    demo_core: '0.3.0', runtime: '0.3.0', protocol: '0.2.0', other_core: '0.2.0',
   });
 
-  fs.appendFileSync(path.join(root, 'demo/demo_core/Cargo.toml'), '\n[dependencies]\nserde = "1"\n');
+  const names = new Map(metadata.packages.map(pkg => [pkg.id, pkg.name]));
+  const edges = metadata.resolve.nodes.flatMap(node => node.dependencies.map(dep => names.get(node.id) + ' -> ' + names.get(dep)));
+  assert.deepEqual(edges.sort(), ['demo_core -> runtime', 'other_core -> protocol', 'runtime -> protocol']);
+  fs.appendFileSync(path.join(root, 'demo/demo_core/Cargo.toml'), '\nserde = "1"\n');
   assert.throws(() => workspace(path.join(root, 'demo')), /demo_core\/Cargo\.toml \[dependencies\] serde/u);
 });
 

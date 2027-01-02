@@ -11,7 +11,7 @@
     {
       "id": "rust.best-practices",
       "addWhenDetected": ["Rust"],
-      "keywords": ["BeautifulRust", "rust-best-practices", "所有权", "Rust 写法", "Clippy", "deslop-please", "Rust 代码结构检查", "T02", "数据处理与资源效率", "大数据量", "内存上涨", "异步任务取消", "T05", "高质量文字渲染", "字形处理", "字素簇", "图片文字缺字", "T01", "异步取消", "过期响应", "Emoji 被截断", "同键并发合并时发起任务被取消", "同键请求合并", "等待者未唤醒", "singleflight cancellation", "singleflight leader", "coalesced request cancellation", "Tokio watch closed", "请求合并后卡住", "singleflight"],
+      "keywords": ["BeautifulRust", "rust-best-practices", "所有权", "Rust 写法", "Clippy", "deslop-please", "Rust 代码结构检查", "T02", "数据处理与资源效率", "大数据量", "内存上涨", "异步任务取消", "T05", "高质量文字渲染", "字形处理", "字素簇", "图片文字缺字", "T01", "异步取消", "过期响应", "Emoji 被截断", "同键并发合并时发起任务被取消", "同键请求合并", "等待者未唤醒", "singleflight cancellation", "singleflight leader", "coalesced request cancellation", "Tokio watch closed", "请求合并后卡住", "singleflight", "作业派发与句柄登记之间退出", "任务句柄交接", "任务关闭竞态", "task registration race", "写许可排队", "写入前置条件复核", "queued writer revalidation", "跨语言整数差分", "复用已验证的解码缓冲区", "解码缓冲区复用", "reuse verified decoded buffer", "光栅化后降采样", "栅格化后降采样", "编码前降采样", "downsample before encoding"],
       "title": "Rust 写法与代码质量",
       "phase": "prepare",
       "skill": ".agents/skills/bifang-rust-best-practices/SKILL.md",
@@ -19,7 +19,7 @@
     },
     {
       "id": "rust.core",
-      "keywords": ["Cargo workspace", "Rust Core", "共享核心", "rust-toolchain", "共享客户端协议", "客户端协议拆分", "按需拆包", "单宿主", "纯转发层", "运行时依赖隔离", "shared client protocol", "pass-through crate"],
+      "keywords": ["Cargo workspace", "Rust Core", "共享核心", "rust-toolchain", "共享客户端协议", "客户端协议拆分", "按需拆包", "单宿主", "纯转发层", "运行时依赖隔离", "shared client protocol", "pass-through crate", "Cargo 工作区暂存范围", "Cargo 锁文件联动", "Cargo workspace staging"],
       "title": "Cargo 工作区与共享核心",
       "phase": "prepare",
       "skill": ".agents/skills/bifang-rust-core/SKILL.md",
