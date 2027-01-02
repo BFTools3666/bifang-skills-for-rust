@@ -6,11 +6,14 @@ import path from 'node:path';
 import test from 'node:test';
 import { deviceTarget } from './cargo-regression.mjs';
 
-test('request cancellation and directory identity examples run in an empty crate', t => {
+test('Rust guide examples compile and exercise their assertions in an empty crate', t => {
   const cwd = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'rust-guide-')));
   t.after(() => fs.rmSync(cwd, { recursive: true, force: true }));
   fs.mkdirSync(path.join(cwd, 'tests'));
-  for (const [skill, file] of [['best-practices', 'singleflight'], ['file-operations', 'directory_identity']]) {
+  for (const [skill, file] of [
+    ['best-practices', 'singleflight'], ['best-practices', 'task_handoff'],
+    ['file-operations', 'directory_identity'],
+  ]) {
     const dir = path.join(import.meta.dirname, '../.agents/skills/bifang-rust-' + skill, 'references/examples');
     fs.copyFileSync(path.join(dir, file + '.rs'), path.join(cwd, 'tests', file + '.rs'));
   }
@@ -21,5 +24,5 @@ test('request cancellation and directory identity examples run in an empty crate
     cwd, encoding: 'utf8', env: { ...process.env, LANG: 'C' },
   });
   assert.deepEqual([...result.matchAll(/test result: ok\. (\d+) passed/gu)].map(m => Number(m[1])).sort(),
-    [process.platform === 'win32' ? 2 : 1, 3]);
+    [process.platform === 'win32' ? 2 : 1, 3, 3]);
 });
